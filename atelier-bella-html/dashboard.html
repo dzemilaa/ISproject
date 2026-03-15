@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="bs">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier Bella – Kontrolna tabla</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-stone-50 min-h-screen">
+
+    <div id="navbar"></div>
+
+    <div class="flex">
+        <div id="sidebar"></div>
+
+        <main class="flex-1 p-6 pb-24 sm:pb-6">
+            <h2 class="text-2xl font-bold text-stone-800 mb-6">Kontrolna tabla</h2>
+
+            <div id="spinner" class="flex justify-center items-center h-40">
+                <div class="animate-spin w-8 h-8 border-4 border-amber-700 border-t-transparent rounded-full"></div>
+            </div>
+
+            <div id="content" class="hidden">
+                <!-- Kartice sa statistikama -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                        <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Ukupno klijenata</p>
+                        <p id="ukupnoKlijenata" class="text-3xl font-bold text-stone-800">–</p>
+                        <span class="text-xl">👤</span>
+                    </div>
+                    <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                        <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Ukupno narudžbina</p>
+                        <p id="ukupnoNarudzbina" class="text-3xl font-bold text-stone-800">–</p>
+                        <span class="text-xl">📋</span>
+                    </div>
+                    <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                        <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Niske zalihe</p>
+                        <p id="niskeZalihe" class="text-3xl font-bold text-stone-800">–</p>
+                        <span class="text-xl">🧵</span>
+                    </div>
+                    <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                        <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Neplaćeno</p>
+                        <p id="neplaceno" class="text-3xl font-bold text-stone-800">–</p>
+                        <span class="text-xl">💳</span>
+                    </div>
+                </div>
+
+                <!-- Nedavne narudžbine -->
+                <div class="bg-white border border-stone-200 rounded-2xl shadow-sm">
+                    <div class="px-6 py-4 border-b border-stone-100">
+                        <h3 class="font-semibold text-stone-700">Nedavne narudžbine</h3>
+                    </div>
+                    <div id="recentNarudzbine" class="divide-y divide-stone-100"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="mobile-nav"></div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!Auth.requireLogin()) throw new Error('Redirect');
+        renderLayout('dashboard.html');
+
+        async function load() {
+            try {
+                const data = await api.get('/finansije/dashboard');
+
+                const nz = document.getElementById('niskeZalihe');
+                const np = document.getElementById('neplaceno');
+
+                document.getElementById('ukupnoKlijenata').textContent = data.ukupnoklijenata;
+                document.getElementById('ukupnoNarudzbina').textContent = data.ukupnonarudzbina;
+                nz.textContent = data.niskezalihe;
+                np.textContent = data.neplaceno;
+                nz.className = `text-3xl font-bold ${data.niskezalihe > 0 ? 'text-red-600' : 'text-stone-800'}`;
+                np.className = `text-3xl font-bold ${data.neplaceno > 0 ? 'text-red-600' : 'text-stone-800'}`;
+
+                const el = document.getElementById('recentNarudzbine');
+                if (!data.recentnarudzbine?.length) {
+                    el.innerHTML = '<div class="text-center py-10 text-stone-400">Nema narudžbina.</div>';
+                } else {
+                    el.innerHTML = data.recentnarudzbine.map(n => `
+            <div class="px-6 py-4 flex items-center justify-between">
+              <div>
+                <p class="font-medium text-stone-700 text-sm">${n.tipodece || n.tipOdece || ''}</p>
+                <p class="text-xs text-stone-400 mt-0.5">${n.klijentImePrezime || ''} — ${formatDate(n.datumkreiranja || n.datumKreiranja)}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-semibold text-amber-700">${formatBroj(n.cena)} RSD</span>
+                <span class="text-xs px-2.5 py-1 rounded-full border font-medium ${statusKlasa(n.status)}">${n.status}</span>
+              </div>
+            </div>`).join('');
+                }
+
+                spinner(false);
+                document.getElementById('content').classList.remove('hidden');
+            } catch (err) {
+                spinner(false);
+                toast('Greška pri učitavanju: ' + err.message, 'error');
+            }
+        }
+
+        load();
+    </script>
+</body>
+
+</html>

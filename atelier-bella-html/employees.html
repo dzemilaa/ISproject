@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="bs">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier Bella – Zaposleni</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-stone-50 min-h-screen">
+    <div id="navbar"></div>
+    <div class="flex">
+        <div id="sidebar"></div>
+        <main class="flex-1 p-6 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-stone-800">Zaposleni</h2>
+                <button onclick="otvoriDodavanje()"
+                    class="bg-amber-800 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-amber-900 transition shadow-sm">+
+                    Dodaj zaposlenog</button>
+            </div>
+
+            <div id="spinner" class="flex justify-center py-16">
+                <div class="animate-spin w-8 h-8 border-4 border-amber-700 border-t-transparent rounded-full"></div>
+            </div>
+
+            <div id="content" class="hidden">
+                <div id="listaKorisnika" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </main>
+    </div>
+    <div id="mobile-nav"></div>
+
+    <!-- Modal -->
+    <div id="modalKorisnik" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h3 id="modalKTitle" class="text-lg font-bold text-stone-800 mb-4">Dodaj zaposlenog</h3>
+            <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-stone-500">Ime</label><input id="kIme"
+                            class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                    </div>
+                    <div><label class="text-xs text-stone-500">Prezime</label><input id="kPrezime"
+                            class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                    </div>
+                </div>
+                <div><label class="text-xs text-stone-500">Korisničko ime</label><input id="kKorisnickoIme"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+                <div><label id="lozinkaLabel" class="text-xs text-stone-500">Lozinka</label><input id="kLozinka"
+                        type="password"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+                <div>
+                    <label class="text-xs text-stone-500">Uloga</label>
+                    <select id="kUloga"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
+                        <option value="krojač">krojač</option>
+                        <option value="šef">šef</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="sacuvaj()"
+                    class="flex-1 bg-amber-800 text-white py-2 rounded-xl hover:bg-amber-900 transition text-sm font-medium">Sačuvaj</button>
+                <button onclick="zatvoriModal()"
+                    class="flex-1 bg-stone-100 text-stone-600 py-2 rounded-xl hover:bg-stone-200 transition text-sm font-medium">Otkaži</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!Auth.requireLogin()) throw new Error();
+        renderLayout('employees.html');
+
+        let korisnici = [], editId = null;
+
+        function zatvoriModal() { document.getElementById('modalKorisnik').classList.add('hidden'); }
+
+        function ulogaKlasa(uloga) {
+            return uloga === 'krojač' ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-blue-100 text-blue-700 border-blue-200';
+        }
+
+        async function load() {
+            try {
+                korisnici = await api.get('/korisnik');
+                render();
+                spinner(false);
+                document.getElementById('content').classList.remove('hidden');
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        function render() {
+            const el = document.getElementById('listaKorisnika');
+            if (!korisnici.length) { el.innerHTML = '<div class="col-span-3 text-center py-12 text-stone-400">Nema zaposlenih.</div>'; return; }
+            el.innerHTML = korisnici.map(k => `
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-800 font-bold text-lg uppercase">${(k.ime || '?').charAt(0)}</div>
+              <div>
+                <p class="font-semibold text-stone-800">${k.ime} ${k.prezime}</p>
+                <p class="text-xs text-stone-400">@${k.korisnickoime || k.korisnickoIme}</p>
+              </div>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full border font-medium ${ulogaKlasa(k.uloga)}">${k.uloga}</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="otvoriIzmenu(${k.korisnikid || k.korisnikId})" class="flex-1 text-xs py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition">Izmeni</button>
+            <button onclick="obrisi(${k.korisnikid || k.korisnikId})" class="flex-1 text-xs py-1.5 bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>
+          </div>
+        </div>`).join('');
+        }
+
+        function otvoriDodavanje() {
+            editId = null;
+            document.getElementById('modalKTitle').textContent = 'Dodaj zaposlenog';
+            document.getElementById('lozinkaLabel').textContent = 'Lozinka';
+            ['kIme', 'kPrezime', 'kKorisnickoIme', 'kLozinka'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('kUloga').value = 'krojač';
+            document.getElementById('modalKorisnik').classList.remove('hidden');
+        }
+
+        function otvoriIzmenu(id) {
+            editId = id;
+            const k = korisnici.find(x => (x.korisnikid || x.korisnikId) === id);
+            document.getElementById('modalKTitle').textContent = 'Izmeni zaposlenog';
+            document.getElementById('lozinkaLabel').textContent = 'Nova lozinka (ostavite prazno za bez izmene)';
+            document.getElementById('kIme').value = k.ime || '';
+            document.getElementById('kPrezime').value = k.prezime || '';
+            document.getElementById('kKorisnickoIme').value = k.korisnickoime || k.korisnickoIme || '';
+            document.getElementById('kLozinka').value = '';
+            document.getElementById('kUloga').value = k.uloga || 'krojač';
+            document.getElementById('modalKorisnik').classList.remove('hidden');
+        }
+
+        async function sacuvaj() {
+            const body = {
+                ime: document.getElementById('kIme').value,
+                prezime: document.getElementById('kPrezime').value,
+                korisnickoime: document.getElementById('kKorisnickoIme').value,
+                uloga: document.getElementById('kUloga').value
+            };
+            const lozinka = document.getElementById('kLozinka').value;
+            if (lozinka) body.lozinka = lozinka;
+            if (!editId) body.lozinka = lozinka;
+            try {
+                if (editId) await api.put('/korisnik/' + editId, body);
+                else await api.post('/korisnik', body);
+                toast(editId ? 'Zaposleni ažuriran.' : 'Zaposleni dodan.');
+                zatvoriModal();
+                await load();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function obrisi(id) {
+            if (!confirm('Obrisati zaposlenog?')) return;
+            try { await api.delete('/korisnik/' + id); toast('Zaposleni obrisan.'); await load(); }
+            catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        load();
+    </script>
+</body>
+
+</html>

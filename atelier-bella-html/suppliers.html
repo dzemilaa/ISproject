@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="bs">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier Bella – Dobavljači i nabavke</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-stone-50 min-h-screen">
+    <div id="navbar"></div>
+    <div class="flex">
+        <div id="sidebar"></div>
+        <main class="flex-1 p-6 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-stone-800">Dobavljači i nabavke</h2>
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('modalNabavka').classList.remove('hidden')"
+                        class="bg-stone-700 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-stone-800 transition shadow-sm">+
+                        Nova nabavka</button>
+                    <button onclick="otvoriDodavanje()"
+                        class="bg-amber-800 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-amber-900 transition shadow-sm">+
+                        Dodaj dobavljača</button>
+                </div>
+            </div>
+
+            <div id="spinner" class="flex justify-center py-16">
+                <div class="animate-spin w-8 h-8 border-4 border-amber-700 border-t-transparent rounded-full"></div>
+            </div>
+
+            <div id="content" class="hidden">
+                <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3">Dobavljači</h3>
+                <div id="listaDobavljaca" class="flex flex-col gap-2 mb-8"></div>
+                <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3">Istorija nabavki</h3>
+                <div id="listaNabavki" class="flex flex-col gap-2"></div>
+            </div>
+        </main>
+    </div>
+    <div id="mobile-nav"></div>
+
+    <!-- Modal dobavljač -->
+    <div id="modalDobavljac" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h3 id="modalDTitle" class="text-lg font-bold text-stone-800 mb-4">Dodaj dobavljača</h3>
+            <div class="flex flex-col gap-3">
+                <div><label class="text-xs text-stone-500">Naziv</label><input id="dNaziv"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+                <div><label class="text-xs text-stone-500">Telefon</label><input id="dTelefon"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+                <div><label class="text-xs text-stone-500">E-mail</label><input id="dEmail" type="email"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="sacuvajDobavljaca()"
+                    class="flex-1 bg-amber-800 text-white py-2 rounded-xl hover:bg-amber-900 transition text-sm font-medium">Sačuvaj</button>
+                <button onclick="zatvoriModal('modalDobavljac')"
+                    class="flex-1 bg-stone-100 text-stone-600 py-2 rounded-xl hover:bg-stone-200 transition text-sm font-medium">Otkaži</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal nabavka -->
+    <div id="modalNabavka" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h3 class="text-lg font-bold text-stone-800 mb-4">Nova nabavka</h3>
+            <div class="flex flex-col gap-3">
+                <div>
+                    <label class="text-xs text-stone-500">Materijal</label>
+                    <select id="nMaterijal"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
+                        <option value="0">Izaberi materijal</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-stone-500">Dobavljač</label>
+                    <select id="nDobavljac"
+                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
+                        <option value="0">Izaberi dobavljača</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-stone-500">Količina</label><input id="nKolicina" type="number"
+                            class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                    </div>
+                    <div><label class="text-xs text-stone-500">Ukupna cena (RSD)</label><input id="nCenaN" type="number"
+                            class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button onclick="sacuvajNabavku()"
+                    class="flex-1 bg-amber-800 text-white py-2 rounded-xl hover:bg-amber-900 transition text-sm font-medium">Sačuvaj</button>
+                <button onclick="zatvoriModal('modalNabavka')"
+                    class="flex-1 bg-stone-100 text-stone-600 py-2 rounded-xl hover:bg-stone-200 transition text-sm font-medium">Otkaži</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!Auth.requireLogin()) throw new Error();
+        renderLayout('suppliers.html');
+
+        let dobavljaci = [], nabavke = [], materijali = [], editId = null;
+
+        function zatvoriModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        async function load() {
+            try {
+                [dobavljaci, nabavke, materijali] = await Promise.all([
+                    api.get('/dobavljac'), api.get('/dobavljac/nabavke'), api.get('/materijal')
+                ]);
+                popuniSelectove();
+                render();
+                spinner(false);
+                document.getElementById('content').classList.remove('hidden');
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        function popuniSelectove() {
+            document.getElementById('nMaterijal').innerHTML = '<option value="0">Izaberi materijal</option>' + materijali.map(m => `<option value="${m.materijalid}">${m.naziv}</option>`).join('');
+            document.getElementById('nDobavljac').innerHTML = '<option value="0">Izaberi dobavljača</option>' + dobavljaci.map(d => `<option value="${d.dobavljacid}">${d.naziv}</option>`).join('');
+        }
+
+        function render() {
+            const elD = document.getElementById('listaDobavljaca');
+            if (!dobavljaci.length) { elD.innerHTML = '<div class="text-center py-8 text-stone-400">Nema dobavljača.</div>'; }
+            else elD.innerHTML = dobavljaci.map(d => `
+        <div class="bg-white border border-stone-200 rounded-xl px-5 py-4 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 font-bold text-sm uppercase">${(d.naziv || '?').charAt(0)}</div>
+            <div>
+              <p class="font-semibold text-stone-800 text-sm">${d.naziv}</p>
+              <p class="text-xs text-stone-400">📞 ${d.telefon || '—'} ${d.email ? '· ' + d.email : ''}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="otvoriIzmenu(${d.dobavljacid})" class="px-3 py-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition">Izmeni</button>
+            <button onclick="obrisi(${d.dobavljacid})" class="px-3 py-1 text-xs bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>
+          </div>
+        </div>`).join('');
+
+            const elN = document.getElementById('listaNabavki');
+            if (!nabavke.length) { elN.innerHTML = '<div class="text-center py-8 text-stone-400">Nema nabavki.</div>'; }
+            else elN.innerHTML = nabavke.map(n => `
+        <div class="bg-stone-50 border border-stone-200 rounded-xl px-5 py-3 text-sm text-stone-700 flex justify-between items-center">
+          <div>
+            <span class="font-medium">${n.nazivMaterijala || '—'}</span>
+            <span class="text-stone-400 text-xs ml-2">od ${n.nazivDobavljaca || '—'}</span>
+          </div>
+          <div class="text-right">
+            <p class="font-semibold text-amber-700">${formatBroj(n.cena)} RSD</p>
+            <p class="text-xs text-stone-400">${n.kolicina} jed. · ${formatDate(n.datumnabavke || n.datumNabavke)}</p>
+          </div>
+        </div>`).join('');
+        }
+
+        function otvoriDodavanje() {
+            editId = null;
+            document.getElementById('modalDTitle').textContent = 'Dodaj dobavljača';
+            ['dNaziv', 'dTelefon', 'dEmail'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('modalDobavljac').classList.remove('hidden');
+        }
+
+        function otvoriIzmenu(id) {
+            editId = id;
+            const d = dobavljaci.find(x => x.dobavljacid === id);
+            document.getElementById('modalDTitle').textContent = 'Izmeni dobavljača';
+            document.getElementById('dNaziv').value = d.naziv || '';
+            document.getElementById('dTelefon').value = d.telefon || '';
+            document.getElementById('dEmail').value = d.email || '';
+            document.getElementById('modalDobavljac').classList.remove('hidden');
+        }
+
+        async function sacuvajDobavljaca() {
+            const body = { naziv: document.getElementById('dNaziv').value, telefon: document.getElementById('dTelefon').value, email: document.getElementById('dEmail').value };
+            try {
+                if (editId) await api.put('/dobavljac/' + editId, body);
+                else await api.post('/dobavljac', body);
+                toast(editId ? 'Dobavljač ažuriran.' : 'Dobavljač dodan.');
+                zatvoriModal('modalDobavljac');
+                await load();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function obrisi(id) {
+            if (!confirm('Obrisati dobavljača?')) return;
+            try { await api.delete('/dobavljac/' + id); toast('Dobavljač obrisan.'); await load(); }
+            catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function sacuvajNabavku() {
+            try {
+                await api.post('/dobavljac/nabavke', {
+                    materijalid: +document.getElementById('nMaterijal').value,
+                    dobavljacid: +document.getElementById('nDobavljac').value,
+                    kolicina: +document.getElementById('nKolicina').value,
+                    cena: +document.getElementById('nCenaN').value
+                });
+                toast('Nabavka dodana.');
+                zatvoriModal('modalNabavka');
+                await load();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        load();
+    </script>
+</body>
+
+</html>
