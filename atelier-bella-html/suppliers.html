@@ -39,7 +39,7 @@
     </div>
     <div id="mobile-nav"></div>
 
-    <!-- Modal dobavljač -->
+    
     <div id="modalDobavljac" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <h3 id="modalDTitle" class="text-lg font-bold text-stone-800 mb-4">Dodaj dobavljača</h3>
@@ -63,13 +63,18 @@
         </div>
     </div>
 
-    <!-- Modal nabavka -->
+    
     <div id="modalNabavka" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <h3 class="text-lg font-bold text-stone-800 mb-4">Nova nabavka</h3>
             <div class="flex flex-col gap-3">
                 <div>
-                    <label class="text-xs text-stone-500">Materijal</label>
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs text-stone-500">Materijal</label>
+                        <button onclick="document.getElementById('modalBrziMaterijal').classList.remove('hidden')"
+                            class="text-[10px] text-amber-700 font-bold uppercase hover:underline">+ Dodaj novi
+                            materijal</button>
+                    </div>
                     <select id="nMaterijal"
                         class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
                         <option value="0">Izaberi materijal</option>
@@ -100,115 +105,36 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
-    <script>
-        if (!Auth.requireLogin()) throw new Error();
-        renderLayout('suppliers.html');
-
-        let dobavljaci = [], nabavke = [], materijali = [], editId = null;
-
-        function zatvoriModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-        async function load() {
-            try {
-                [dobavljaci, nabavke, materijali] = await Promise.all([
-                    api.get('/dobavljac'), api.get('/dobavljac/nabavke'), api.get('/materijal')
-                ]);
-                popuniSelectove();
-                render();
-                spinner(false);
-                document.getElementById('content').classList.remove('hidden');
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        function popuniSelectove() {
-            document.getElementById('nMaterijal').innerHTML = '<option value="0">Izaberi materijal</option>' + materijali.map(m => `<option value="${m.materijalid}">${m.naziv}</option>`).join('');
-            document.getElementById('nDobavljac').innerHTML = '<option value="0">Izaberi dobavljača</option>' + dobavljaci.map(d => `<option value="${d.dobavljacid}">${d.naziv}</option>`).join('');
-        }
-
-        function render() {
-            const elD = document.getElementById('listaDobavljaca');
-            if (!dobavljaci.length) { elD.innerHTML = '<div class="text-center py-8 text-stone-400">Nema dobavljača.</div>'; }
-            else elD.innerHTML = dobavljaci.map(d => `
-        <div class="bg-white border border-stone-200 rounded-xl px-5 py-4 flex items-center justify-between shadow-sm">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 font-bold text-sm uppercase">${(d.naziv || '?').charAt(0)}</div>
-            <div>
-              <p class="font-semibold text-stone-800 text-sm">${d.naziv}</p>
-              <p class="text-xs text-stone-400">📞 ${d.telefon || '—'} ${d.email ? '· ' + d.email : ''}</p>
+    <div id="modalBrziMaterijal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <h3 class="text-lg font-bold text-stone-800 mb-4 flex items-center gap-2"><span>✨</span> Dodaj materijal
+            </h3>
+            <div class="flex flex-col gap-3">
+                <div><label class="text-xs text-stone-500">Naziv materijala</label><input id="bmNaziv"
+                        class="w-full mt-1 px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                        placeholder="Npr. Francuska svila" /></div>
+                <div><label class="text-xs text-stone-500">Kategorija / Tip</label><input id="bmTip"
+                        class="w-full mt-1 px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                        placeholder="Npr. Svila" /></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-xs text-stone-500">Jedinica mere</label><input id="bmJM"
+                            class="w-full mt-1 px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                            value="m" /></div>
+                    <div><label class="text-xs text-stone-500">Min. Zalihe</label><input id="bmMin" type="number"
+                            class="w-full mt-1 px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                            value="10" /></div>
+                </div>
             </div>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="otvoriIzmenu(${d.dobavljacid})" class="px-3 py-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition">Izmeni</button>
-            <button onclick="obrisi(${d.dobavljacid})" class="px-3 py-1 text-xs bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>
-          </div>
-        </div>`).join('');
-
-            const elN = document.getElementById('listaNabavki');
-            if (!nabavke.length) { elN.innerHTML = '<div class="text-center py-8 text-stone-400">Nema nabavki.</div>'; }
-            else elN.innerHTML = nabavke.map(n => `
-        <div class="bg-stone-50 border border-stone-200 rounded-xl px-5 py-3 text-sm text-stone-700 flex justify-between items-center">
-          <div>
-            <span class="font-medium">${n.nazivMaterijala || '—'}</span>
-            <span class="text-stone-400 text-xs ml-2">od ${n.nazivDobavljaca || '—'}</span>
-          </div>
-          <div class="text-right">
-            <p class="font-semibold text-amber-700">${formatBroj(n.cena)} RSD</p>
-            <p class="text-xs text-stone-400">${n.kolicina} jed. · ${formatDate(n.datumnabavke || n.datumNabavke)}</p>
-          </div>
-        </div>`).join('');
-        }
-
-        function otvoriDodavanje() {
-            editId = null;
-            document.getElementById('modalDTitle').textContent = 'Dodaj dobavljača';
-            ['dNaziv', 'dTelefon', 'dEmail'].forEach(id => document.getElementById(id).value = '');
-            document.getElementById('modalDobavljac').classList.remove('hidden');
-        }
-
-        function otvoriIzmenu(id) {
-            editId = id;
-            const d = dobavljaci.find(x => x.dobavljacid === id);
-            document.getElementById('modalDTitle').textContent = 'Izmeni dobavljača';
-            document.getElementById('dNaziv').value = d.naziv || '';
-            document.getElementById('dTelefon').value = d.telefon || '';
-            document.getElementById('dEmail').value = d.email || '';
-            document.getElementById('modalDobavljac').classList.remove('hidden');
-        }
-
-        async function sacuvajDobavljaca() {
-            const body = { naziv: document.getElementById('dNaziv').value, telefon: document.getElementById('dTelefon').value, email: document.getElementById('dEmail').value };
-            try {
-                if (editId) await api.put('/dobavljac/' + editId, body);
-                else await api.post('/dobavljac', body);
-                toast(editId ? 'Dobavljač ažuriran.' : 'Dobavljač dodan.');
-                zatvoriModal('modalDobavljac');
-                await load();
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        async function obrisi(id) {
-            if (!confirm('Obrisati dobavljača?')) return;
-            try { await api.delete('/dobavljac/' + id); toast('Dobavljač obrisan.'); await load(); }
-            catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        async function sacuvajNabavku() {
-            try {
-                await api.post('/dobavljac/nabavke', {
-                    materijalid: +document.getElementById('nMaterijal').value,
-                    dobavljacid: +document.getElementById('nDobavljac').value,
-                    kolicina: +document.getElementById('nKolicina').value,
-                    cena: +document.getElementById('nCenaN').value
-                });
-                toast('Nabavka dodana.');
-                zatvoriModal('modalNabavka');
-                await load();
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        load();
-    </script>
+            <div class="flex gap-2 mt-4">
+                <button onclick="sacuvajBrziMaterijal()"
+                    class="flex-1 bg-amber-800 text-white py-2 rounded-xl hover:bg-amber-900 transition text-sm font-medium">Sačuvaj</button>
+                <button onclick="zatvoriModal('modalBrziMaterijal')"
+                    class="flex-1 bg-stone-100 text-stone-600 py-2 rounded-xl hover:bg-stone-200 transition text-sm font-medium">Odustani</button>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script></script>
 </body>
 
 </html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="bs">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier Bella – Analitika i Izveštaji</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-stone-50 min-h-screen">
+    <div id="navbar"></div>
+    <div class="flex">
+        <div id="sidebar"></div>
+        <main class="flex-1 p-4 sm:p-6 pb-24 sm:pb-6">
+            <h2 class="text-2xl font-bold text-stone-800 mb-6 flex items-center gap-2"><span>📊</span> Napredna Analitika</h2>
+
+            <div id="spinner" class="flex justify-center items-center h-40">
+                <div class="animate-spin w-8 h-8 border-4 border-amber-700 border-t-transparent rounded-full"></div>
+            </div>
+
+            <div id="content" class="hidden flex-col gap-6">
+                
+                
+                <div class="bg-gradient-to-r from-stone-800 to-stone-900 rounded-2xl p-6 text-white shadow-md flex items-center justify-between">
+                    <div>
+                        <p class="text-stone-400 text-sm font-semibold uppercase tracking-wider mb-2">Prosečno vreme izrade</p>
+                        <p class="text-4xl font-black"><span id="avgRok">0</span> <span class="text-xl font-normal text-stone-300">dana</span></p>
+                        <p class="text-[10px] text-stone-500 mt-2">*Od datuma unosa do realizovane isporuke</p>
+                    </div>
+                    <div class="text-5xl opacity-30">⏱️</div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Broj realizovanih narudžbina (po mesecima)</h3>
+                        <div class="relative h-36 w-full">
+                            <canvas id="chartMeseci"></canvas>
+                        </div>
+                    </div>
+
+                    
+                    <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Najtraženiji tipovi odeće</h3>
+                        <div class="h-64 flex justify-center">
+                            <canvas id="chartOdeca"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Top 5 Klijenata po potrošnji</h3>
+                        <div id="listaKlijenata" class="flex flex-col gap-2"></div>
+                    </div>
+
+                    
+                    <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Najviše utrošeni materijali (Količina)</h3>
+                        <div id="listaMaterijala" class="flex flex-col gap-2"></div>
+                    </div>
+                </div>
+                
+            </div>
+        </main>
+    </div>
+
+    <div id="mobile-nav"></div>
+
+    <script src="app.js"></script>
+    <script></script>
+</body>
+</html>

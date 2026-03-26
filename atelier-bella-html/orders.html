@@ -34,7 +34,7 @@
     </div>
     <div id="mobile-nav"></div>
 
-    <!-- Modal nova/izmena narudžbina -->
+    
     <div id="modalNarudzbina" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <h3 id="modalNTitle" class="text-lg font-bold text-stone-800 mb-4">Nova narudžbina</h3>
@@ -42,15 +42,20 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="text-xs text-stone-500">Klijent</label>
-                        <select id="nKlijentId"
+                        <select id="nKlijentId" onchange="klijentPromenjen()"
                             class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
                             <option value="0">Izaberi klijenta</option>
                         </select>
                     </div>
-                    <div><label class="text-xs text-stone-500">Tip odeće</label><input id="nTipOdece"
-                            class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                    <div>
+                        <label class="text-xs text-stone-500">Tip odeće</label>
+                        <select id="nTipOdece" onchange="prikaziMere()"
+                            class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
+                            <option value="">Prvo izaberite klijenta</option>
+                        </select>
                     </div>
                 </div>
+                <div id="prikazMera" class="w-full"></div>
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="text-xs text-stone-500">Rok probe</label><input id="nRokProbe" type="date"
                             class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
@@ -88,7 +93,7 @@
         </div>
     </div>
 
-    <!-- Modal izmene narudžbine -->
+    
     <div id="modalIzmene" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[80vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
@@ -107,183 +112,117 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
-    <script>
-        if (!Auth.requireLogin()) throw new Error();
-        renderLayout('orders.html');
-        if (!Auth.isSef()) {
-            document.getElementById('btnNovaNaruzbina').classList.remove('hidden');
-        }
-
-        let narudzbine = [], filtrirane = [], klijenti = [], editId = null, izmeneNId = null;
-        const statusi = ['u obradi', 'u izradi', 'završeno', 'otkazano'];
-
-        function zatvoriModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-        async function load() {
-            try {
-                [narudzbine, klijenti] = await Promise.all([api.get('/narudzbina'), api.get('/klijent')]);
-                filtrirane = [...narudzbine];
-                popuniSelect();
-                render();
-                spinner(false);
-                document.getElementById('content').classList.remove('hidden');
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        function popuniSelect() {
-            const sel = document.getElementById('nKlijentId');
-            sel.innerHTML = '<option value="0">Izaberi klijenta</option>' +
-                klijenti.map(k => `<option value="${k.klijentid}">${k.ime} ${k.prezime}</option>`).join('');
-        }
-
-        function imeKlijenta(id) {
-            const k = klijenti.find(k => k.klijentid === id);
-            return k ? k.ime + ' ' + k.prezime : '—';
-        }
-
-        function pretrazi() {
-            const q = document.getElementById('pretraga').value.toLowerCase();
-            filtrirane = narudzbine.filter(n =>
-                (n.tipodece || '').toLowerCase().includes(q) || (n.status || '').toLowerCase().includes(q));
-            render();
-        }
-
-        function render() {
-            const el = document.getElementById('listaNarudzbina');
-            if (!filtrirane.length) { el.innerHTML = '<div class="text-center py-12 text-stone-400">Nema pronađenih narudžbina.</div>'; return; }
-            el.className = 'flex flex-col gap-3';
-            el.innerHTML = filtrirane.map(n => `
-        <div class="bg-white border border-stone-200 rounded-2xl shadow-sm p-5">
-          <div class="flex flex-col md:flex-row md:items-start gap-4">
-            <div class="w-11 h-11 bg-amber-50 rounded-xl flex items-center justify-center text-xl shrink-0">📋</div>
-            <div class="flex-1">
-              <div class="flex items-center justify-between mb-2">
-                <div>
-                  <p class="font-semibold text-stone-800">${n.tipodece || n.tipOdece}</p>
-                  <p class="text-xs text-stone-400 mt-0.5">${n.klijentImePrezime || imeKlijenta(n.klijentid)}</p>
-                </div>
-                <span class="text-xs px-2.5 py-1 rounded-full border font-medium ${statusKlasa(n.status)}">${n.status}</span>
-              </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-stone-500 mb-2">
-                <div><span class="font-medium text-stone-600">Proba:</span> ${formatDate(n.rokprobe || n.rokProbe)}</div>
-                <div><span class="font-medium text-stone-600">Izrada:</span> ${formatDate(n.rokizrade || n.rokIzrade)}</div>
-                <div><span class="font-medium text-stone-600">Isporuka:</span> ${formatDate(n.rokisporuke || n.rokIsporuke)}</div>
-                <div><span class="font-semibold text-amber-700 text-sm">${formatBroj(n.cena)} RSD</span></div>
-              </div>
-              ${n.napomene ? `<div class="text-[11px] text-stone-500 bg-stone-50 border border-stone-100 px-3 py-1.5 rounded-lg mb-3">
-                <span class="font-semibold text-stone-600">Napomena:</span> ${n.napomene}
-              </div>` : ''}
-              <div class="flex items-center justify-between flex-wrap gap-2">
-                ${!Auth.isSef() ? `
-                <select onchange="izmeniStatus(${n.narudzbinaId || n.narudzbinaid}, this.value)" class="px-3 py-1.5 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
-                  ${statusi.map(s => `<option ${s === n.status ? 'selected' : ''} value="${s}">${s}</option>`).join('')}
-                </select>
-                ` : '<span></span>'}
-                <div class="flex gap-2">
-                  <button onclick="otvoriIzmene(${n.narudzbinaId || n.narudzbinaid})" class="px-3 py-1 text-xs bg-blue-50 text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-100 transition">Izmene</button>
-                  ${!Auth.isSef() ? `
-                  <button onclick="otvoriIzmenu(${n.narudzbinaId || n.narudzbinaid})" class="px-3 py-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition">Izmeni</button>
-                  <button onclick="obrisi(${n.narudzbinaId || n.narudzbinaid})" class="px-3 py-1 text-xs bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>
-                  ` : ''}
-                </div>
-              </div>
+    
+    <div id="modalPotrosnja" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
+        <div
+            class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[80vh] overflow-y-auto border-t-8 border-green-600">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">✂️ Utrošeni materijal</h3>
+                <button onclick="zatvoriModal('modalPotrosnja')"
+                    class="text-stone-400 hover:text-stone-600 text-xl font-bold rounded-full w-8 h-8 flex items-center justify-center hover:bg-stone-100 transition">✕</button>
             </div>
-          </div>
-        </div>`).join('');
-        }
+            <div id="listaPotrosnje" class="mb-3 flex flex-col gap-2"></div>
+            <button onclick="toggleFormaPotrosnja()" id="btnDodajPotrosnju"
+                class="text-xs text-green-700 hover:underline mb-2 block font-semibold">+ Dodaj utrošak</button>
+            <div id="formaPotrosnja"
+                class="hidden flex flex-col gap-2 bg-stone-50 p-3 rounded-xl border border-stone-200">
+                <select id="nPotrosnjaMaterijalId"
+                    class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"></select>
+                <div class="flex gap-2">
+                    <input id="nPotrosnjaKolicina" type="number" step="0.01" placeholder="Količina (npr. 1.5)"
+                        class="flex-1 px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+                    <button onclick="dodajPotrosnju()"
+                        class="px-4 py-2 bg-green-700 font-medium text-white rounded-lg text-sm hover:bg-green-800 transition shadow-sm">Zabeleži</button>
+                </div>
+            </div>
 
-        function otvoriDodavanje() {
-            editId = null;
-            document.getElementById('modalNTitle').textContent = 'Nova narudžbina';
-            ['nTipOdece', 'nNapomene'].forEach(id => document.getElementById(id).value = '');
-            ['nRokProbe', 'nRokIzrade', 'nRokIsporuke', 'nCena'].forEach(id => document.getElementById(id).value = '');
-            document.getElementById('nKlijentId').value = '0';
-            document.getElementById('nStatus').value = 'u obradi';
-            document.getElementById('modalNarudzbina').classList.remove('hidden');
-        }
+            
+            <div id="finansijskiPresek" class="hidden mt-6 pt-4 border-t border-stone-200">
+                <h4 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-3 flex items-center gap-1">
+                    <span>📈</span> Pregled troškova i dobiti</h4>
+                <div class="bg-stone-50 rounded-xl p-4 border border-stone-200 flex flex-col gap-2 shadow-inner">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-stone-600 font-medium">Dogovorena cena (Prihod):</span>
+                        <span id="fCena" class="font-bold text-stone-800">0.00 RSD</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-red-500 font-medium">Trošak materijala (Rashod):</span>
+                        <span id="fTrosak" class="font-bold text-red-600 border-b border-red-200 pb-1">0.00 RSD</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[15px] pt-1 mt-1 border-t border-stone-200">
+                        <span class="text-green-700 font-black">Čista dobit / Zarada:</span>
+                        <span id="fDobit" class="font-black text-green-700 px-2 py-0.5 bg-green-100 rounded">0.00
+                            RSD</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        function otvoriIzmenu(id) {
-            editId = id;
-            const n = narudzbine.find(x => (x.narudzbinaId || x.narudzbinaid) === id);
-            document.getElementById('modalNTitle').textContent = 'Izmeni narudžbinu';
-            document.getElementById('nKlijentId').value = n.klijentid || n.klijentId;
-            document.getElementById('nTipOdece').value = n.tipodece || n.tipOdece || '';
-            document.getElementById('nRokProbe').value = (n.rokprobe || n.rokProbe || '').substring(0, 10);
-            document.getElementById('nRokIzrade').value = (n.rokizrade || n.rokIzrade || '').substring(0, 10);
-            document.getElementById('nRokIsporuke').value = (n.rokisporuke || n.rokIsporuke || '').substring(0, 10);
-            document.getElementById('nCena').value = n.cena || '';
-            document.getElementById('nStatus').value = n.status || 'u obradi';
-            document.getElementById('nNapomene').value = n.napomene || '';
-            document.getElementById('modalNarudzbina').classList.remove('hidden');
-        }
+    
+    <div id="modalPrilozi" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-stone-100 flex items-center justify-between bg-stone-50">
+                <h3 id="naslovPrilozi" class="text-lg font-bold text-stone-800">Slike i dizajn narudžbine</h3>
+                <button onclick="zatvoriModal('modalPrilozi')"
+                    class="text-stone-400 hover:text-stone-600 text-xl font-bold rounded-full w-8 h-8 flex items-center justify-center hover:bg-stone-200 transition">✕</button>
+            </div>
 
-        async function sacuvaj() {
-            const k = Auth.getKorisnik();
-            const body = {
-                klijentid: +document.getElementById('nKlijentId').value,
-                korisnikid: k.korisnikid,
-                tipodece: document.getElementById('nTipOdece').value,
-                rokprobe: document.getElementById('nRokProbe').value,
-                rokizrade: document.getElementById('nRokIzrade').value,
-                rokisporuke: document.getElementById('nRokIsporuke').value,
-                cena: +document.getElementById('nCena').value,
-                status: document.getElementById('nStatus').value,
-                napomene: document.getElementById('nNapomene').value
-            };
-            try {
-                if (editId) await api.put('/narudzbina/' + editId, body);
-                else await api.post('/narudzbina', body);
-                toast(editId ? 'Narudžbina ažurirana.' : 'Narudžbina kreirana.');
-                zatvoriModal('modalNarudzbina');
-                await load();
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
+            <div class="flex-1 flex flex-col sm:flex-row overflow-hidden min-h-[500px]">
+                
+                <div id="levaKolonaPrilozi" class="w-full sm:w-2/3 p-4 overflow-y-auto bg-stone-50/50">
+                    <div id="listaPriloga" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        
+                    </div>
+                </div>
 
-        async function izmeniStatus(id, status) {
-            try { await api.put('/narudzbina/' + id, { status }); toast('Status ažuriran.'); await load(); }
-            catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
+                
+                <div id="desnaKolonaPrilozi"
+                    class="w-full sm:w-1/3 p-4 border-t sm:border-t-0 sm:border-l border-stone-200 bg-white flex flex-col gap-4 overflow-y-auto">
+                    <h4 class="font-bold text-stone-800 text-sm">Dodaj novu fotografiju</h4>
+                    <form id="formaPrilog" onsubmit="dodajPrilog(event)" class="flex flex-col gap-3">
+                        <div>
+                            <label class="text-xs text-stone-500 mb-1 block">Tip slike</label>
+                            <select id="pTip"
+                                class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
+                                onchange="toggleFaza()">
+                                <option value="referenca">Referentni model (Klijent)</option>
+                                <option value="skica">Skica / Kroj</option>
+                                <option value="faza_izrade">Slika procesa izrade</option>
+                                <option value="dizajn_verzija">Verzija dizajna</option>
+                            </select>
+                        </div>
+                        <div id="divFaza" class="hidden">
+                            <label class="text-xs text-stone-500 mb-1 block">Faza rada</label>
+                            <select id="pFaza"
+                                class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-400">
+                                <option value="obrada">U obradi (početak)</option>
+                                <option value="izrada">Faza izrade</option>
+                                <option value="proba">Sa prve / druge probe</option>
+                                <option value="isporuka">Završeno spremljeno za isporuku</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-stone-500 mb-1 block">Izaberite sliku</label>
+                            <input type="file" id="pSlika" accept="image/*" required
+                                class="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100" />
+                        </div>
+                        <div>
+                            <label class="text-xs text-stone-500 mb-1 block">Napomena (opciono)</label>
+                            <textarea id="pNapomena" rows="3" placeholder="Npr. Klijent traži da rukavi budu uži..."
+                                class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 resize-none"></textarea>
+                        </div>
+                        <button type="submit" id="btnSacuvajPrilog"
+                            class="w-full mt-2 bg-purple-700 text-white py-2.5 rounded-xl font-medium text-sm hover:bg-purple-800 transition shadow-sm">Zakači
+                            sliku</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        async function obrisi(id) {
-            if (!confirm('Obrisati narudžbinu?')) return;
-            try { await api.delete('/narudzbina/' + id); toast('Narudžbina obrisana.'); await load(); }
-            catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        async function otvoriIzmene(id) {
-            izmeneNId = id;
-            document.getElementById('formaIzmena').classList.add('hidden');
-            const btnAddI = document.getElementById('btnDodajIzmenu');
-            btnAddI.textContent = '+ Dodaj izmenu';
-            btnAddI.classList.toggle('hidden', Auth.isSef());
-            const izmene = await api.get('/narudzbina/' + id + '/izmene');
-            const el = document.getElementById('listaIzmena');
-            if (!izmene.length) { el.innerHTML = '<div class="text-stone-400 text-sm text-center py-4">Nema zabilježenih izmena.</div>'; }
-            else { el.innerHTML = izmene.map(i => `<div class="border-l-2 border-amber-300 pl-3 mb-3"><p class="text-sm text-stone-700">${i.opisizmene}</p><p class="text-xs text-stone-400 mt-0.5">${formatDate(i.datumizmene)}</p></div>`).join(''); }
-            document.getElementById('modalIzmene').classList.remove('hidden');
-        }
-
-        function toggleFormaIzmena() {
-            const f = document.getElementById('formaIzmena');
-            const btn = document.getElementById('btnDodajIzmenu');
-            if (f.classList.contains('hidden')) { f.classList.remove('hidden'); btn.textContent = '− Otkaži'; }
-            else { f.classList.add('hidden'); btn.textContent = '+ Dodaj izmenu'; }
-        }
-
-        async function dodajIzmenu() {
-            const opisIzmene = document.getElementById('novaIzmena').value;
-            if (!opisIzmene) return;
-            try {
-                await api.post('/narudzbina/' + izmeneNId + '/izmene', { opisizmene: opisIzmene });
-                toast('Izmena dodana.');
-                document.getElementById('novaIzmena').value = '';
-                await otvoriIzmene(izmeneNId);
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        load();
-    </script>
+    <script src="app.js"></script>
+    <script></script>
 </body>
 
 </html>

@@ -1,19 +1,21 @@
 <?php
-
 namespace App\Http\Controllers\Api;
-
 use App\Http\Controllers\Controller;
 use App\Models\Zadatak;
 use App\Models\Narudzbina;
 use App\Models\Klijent;
 use Illuminate\Http\Request;
-
 class ZadatakController extends Controller
 {
-    // GET /api/zadatak
-    public function index()
+    public function index(Request $request)
     {
-        $zadaci = Zadatak::all()->map(function($z) {
+        $query = Zadatak::query();
+        if ($request->header('X-Uloga') === 'krojac') {
+            $korisnikId = $request->header('X-Korisnik-ID');
+            $narudzbineIds = \App\Models\Narudzbina::where('korisnikid', $korisnikId)->pluck('narudzbinaid');
+            $query->whereIn('narudzbinaid', $narudzbineIds);
+        }
+        $zadaci = $query->get()->map(function($z) {
             $narudzbina = Narudzbina::find($z->narudzbinaid);
             $klijent = $narudzbina ? Klijent::find($narudzbina->klijentid) : null;
             $data = $z->toArray();
@@ -22,8 +24,6 @@ class ZadatakController extends Controller
         });
         return response()->json($zadaci);
     }
-
-    // POST /api/zadatak
     public function store(Request $request)
     {
         $z = new Zadatak();
@@ -32,23 +32,16 @@ class ZadatakController extends Controller
         $z->rok          = $request->input('rok');
         $z->status       = 'u toku';
         $z->save();
-
         return response()->json(['poruka' => 'Zadatak kreiran.', 'zadatakId' => $z->zadatakid], 201);
     }
-
-    // PUT /api/zadatak/{id}
     public function update(Request $request, $id)
     {
         $z = Zadatak::find($id);
         if (!$z) return response()->json(['poruka' => 'Nije pronađen.'], 404);
-
         $z->status = $request->input('status', $z->status);
         $z->save();
-
         return response()->json(['poruka' => 'Zadatak ažuriran.']);
     }
-
-    // DELETE /api/zadatak/{id}
     public function destroy($id)
     {
         $z = Zadatak::find($id);

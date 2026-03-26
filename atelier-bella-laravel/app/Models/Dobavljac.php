@@ -1,7 +1,6 @@
 <?php
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
-
 class Dobavljac extends Model
 {
     protected $table = 'dobavljaci';

@@ -23,7 +23,35 @@
             </div>
 
             <div id="content" class="hidden">
-                <!-- Kartice sa statistikama -->
+                
+                <div id="finansijskaAnalitika">
+                <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3 mt-2 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Finansijska analitika
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div
+                        class="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-2xl p-6 shadow-sm">
+                        <p class="text-xs text-green-700 font-bold uppercase tracking-wide mb-1">Ukupan Prihod</p>
+                        <p id="hPrihod" class="text-4xl font-black text-green-800 tracking-tight">–</p>
+                        <p class="text-[10px] text-green-600 font-medium mt-2">Sve proknjižene uplate celog sistema</p>
+                    </div>
+                    <div
+                        class="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                        <p class="text-xs text-red-700 font-bold uppercase tracking-wide mb-1">Ukupni Odlivi</p>
+                        <p id="hOdliv" class="text-4xl font-black text-red-800 tracking-tight">–</p>
+                        <p id="hOdlivDetalji" class="text-[10px] text-red-600 font-medium mt-2">Nabavke: 0 | Plate: 0
+                        </p>
+                    </div>
+                    <div
+                        class="bg-gradient-to-br from-stone-800 to-stone-900 border border-stone-800 rounded-2xl p-6 shadow-md text-white">
+                        <p class="text-xs text-stone-400 font-bold uppercase tracking-wide mb-1">Trenutna dobit</p>
+                        <p id="hProfit" class="text-4xl font-black tracking-tight text-white">–</p>
+                        <p class="text-[10px] text-stone-400 font-medium mt-2">Prihod umanjen za sve troškove</p>
+                    </div>
+                </div>
+                </div>
+
+                
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
                         <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Ukupno klijenata</p>
@@ -40,14 +68,24 @@
                         <p id="niskeZalihe" class="text-3xl font-bold text-stone-800">–</p>
                         <span class="text-xl">🧵</span>
                     </div>
-                    <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                    <div id="karticaNeplaceno" class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
                         <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Neplaćeno</p>
                         <p id="neplaceno" class="text-3xl font-bold text-stone-800">–</p>
                         <span class="text-xl">💳</span>
                     </div>
                 </div>
 
-                <!-- Nedavne narudžbine -->
+                
+                <div id="podsetniciRokovi" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl shadow-sm mb-8">
+                    <div class="px-6 py-4 border-b border-amber-200/50 flex items-center justify-between">
+                        <h3 class="font-bold text-amber-800 flex items-center gap-2"><span class="text-xl">⚠️</span> Podsetnici za važne rokove</h3>
+                    </div>
+                    <div id="listaPodsetnika" class="divide-y divide-amber-100 px-2 py-2">
+                        
+                    </div>
+                </div>
+
+                
                 <div class="bg-white border border-stone-200 rounded-2xl shadow-sm">
                     <div class="px-6 py-4 border-b border-stone-100">
                         <h3 class="font-semibold text-stone-700">Nedavne narudžbine</h3>
@@ -61,51 +99,7 @@
     <div id="mobile-nav"></div>
 
     <script src="app.js"></script>
-    <script>
-        if (!Auth.requireLogin()) throw new Error('Redirect');
-        renderLayout('dashboard.html');
-
-        async function load() {
-            try {
-                const data = await api.get('/finansije/dashboard');
-
-                const nz = document.getElementById('niskeZalihe');
-                const np = document.getElementById('neplaceno');
-
-                document.getElementById('ukupnoKlijenata').textContent = data.ukupnoklijenata;
-                document.getElementById('ukupnoNarudzbina').textContent = data.ukupnonarudzbina;
-                nz.textContent = data.niskezalihe;
-                np.textContent = data.neplaceno;
-                nz.className = `text-3xl font-bold ${data.niskezalihe > 0 ? 'text-red-600' : 'text-stone-800'}`;
-                np.className = `text-3xl font-bold ${data.neplaceno > 0 ? 'text-red-600' : 'text-stone-800'}`;
-
-                const el = document.getElementById('recentNarudzbine');
-                if (!data.recentnarudzbine?.length) {
-                    el.innerHTML = '<div class="text-center py-10 text-stone-400">Nema narudžbina.</div>';
-                } else {
-                    el.innerHTML = data.recentnarudzbine.map(n => `
-            <div class="px-6 py-4 flex items-center justify-between">
-              <div>
-                <p class="font-medium text-stone-700 text-sm">${n.tipodece || n.tipOdece || ''}</p>
-                <p class="text-xs text-stone-400 mt-0.5">${n.klijentImePrezime || ''} — ${formatDate(n.datumkreiranja || n.datumKreiranja)}</p>
-              </div>
-              <div class="flex items-center gap-3">
-                <span class="text-sm font-semibold text-amber-700">${formatBroj(n.cena)} RSD</span>
-                <span class="text-xs px-2.5 py-1 rounded-full border font-medium ${statusKlasa(n.status)}">${n.status}</span>
-              </div>
-            </div>`).join('');
-                }
-
-                spinner(false);
-                document.getElementById('content').classList.remove('hidden');
-            } catch (err) {
-                spinner(false);
-                toast('Greška pri učitavanju: ' + err.message, 'error');
-            }
-        }
-
-        load();
-    </script>
+    <script></script>
 </body>
 
 </html>

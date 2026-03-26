@@ -44,35 +44,7 @@
     </div>
 
     <script src="app.js"></script>
-    <script>
-        // Ako je već prijavljen, idi na dashboard
-        if (Auth.isLoggedIn()) {
-            window.location.href = 'dashboard.html';
-        }
-
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('submitBtn');
-            const greskaDiv = document.getElementById('greska');
-            greskaDiv.classList.add('hidden');
-            btn.disabled = true;
-            btn.textContent = 'Prijavljivanje...';
-
-            try {
-                const korisnik = await api.post('/auth/login', {
-                    korisnickoIme: document.getElementById('korisnickoIme').value,
-                    lozinka: document.getElementById('lozinka').value,
-                });
-                Auth.setKorisnik(korisnik);
-                window.location.href = 'dashboard.html';
-            } catch (err) {
-                greskaDiv.textContent = err.message;
-                greskaDiv.classList.remove('hidden');
-                btn.disabled = false;
-                btn.textContent = 'Prijavi se';
-            }
-        });
-    </script>
+    <script></script>
 </body>
 
 </html>

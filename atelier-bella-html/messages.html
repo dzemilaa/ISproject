@@ -31,7 +31,7 @@
     </div>
     <div id="mobile-nav"></div>
 
-    <!-- Modal -->
+    
     <div id="modalPoruka" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <h3 class="text-lg font-bold text-stone-800 mb-4">Pošalji poruku klijentu</h3>
@@ -41,14 +41,6 @@
                     <select id="pKlijent"
                         class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
                         <option value="0">Izaberi klijenta</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="text-xs text-stone-500">Tip poruke</label>
-                    <select id="pTipPoruke"
-                        class="w-full mt-1 px-3 py-2 border border-stone-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white">
-                        <option value="obaveštenje">obaveštenje</option>
-                        <option value="informacija">informacija</option>
                     </select>
                 </div>
                 <div>
@@ -67,79 +59,7 @@
     </div>
 
     <script src="app.js"></script>
-    <script>
-        if (!Auth.requireLogin()) throw new Error();
-        renderLayout('messages.html');
-
-        let poruke = [], klijenti = [];
-
-        function zatvoriModal() { document.getElementById('modalPoruka').classList.add('hidden'); }
-
-        async function load() {
-            try {
-                [poruke, klijenti] = await Promise.all([api.get('/poruka'), api.get('/klijent')]);
-                document.getElementById('pKlijent').innerHTML = '<option value="0">Izaberi klijenta</option>' + klijenti.map(k => `<option value="${k.klijentid}">${k.ime} ${k.prezime}</option>`).join('');
-                render();
-                spinner(false);
-                document.getElementById('content').classList.remove('hidden');
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        function imeKlijenta(id) {
-            const k = klijenti.find(k => k.klijentid === id);
-            return k ? k.ime + ' ' + k.prezime : '—';
-        }
-
-        function render() {
-            const el = document.getElementById('listaPoruka');
-            if (!poruke.length) { el.innerHTML = '<div class="text-center py-12 text-stone-400">Nema poslanih poruka.</div>'; return; }
-            el.className = 'flex flex-col gap-3';
-            el.innerHTML = poruke.map(p => {
-                const ime = p.klijentImePrezime || imeKlijenta(p.klijentid || p.klijentId);
-                return `
-        <div class="bg-white border border-stone-200 rounded-2xl shadow-sm px-5 py-4">
-          <div class="flex items-start justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-800 font-bold text-sm uppercase shrink-0">${ime.charAt(0)}</div>
-              <div>
-                <p class="font-semibold text-stone-800 text-sm">${ime}</p>
-                <p class="text-xs text-stone-400">${p.klijentEmail || ''} · ${formatDateTime(p.datumslanja || p.datumSlanja)}</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs px-2.5 py-1 rounded-full border font-medium ${p.status === 'poslato' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-red-100 text-red-600 border-red-200'}">${p.status || 'nepoznato'}</span>
-              <span class="text-xs px-2 py-1 bg-stone-100 text-stone-500 rounded-full border border-stone-200">${p.tipporuke || p.tipPoruke}</span>
-              <button onclick="obrisi(${p.porukaid || p.porukaId})" class="px-2 py-1 text-xs bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>
-            </div>
-          </div>
-          <p class="text-sm text-stone-600 mt-3 pl-13 ml-13">${p.sadrzaj}</p>
-        </div>`;
-            }).join('');
-        }
-
-        async function posalji() {
-            const k = Auth.getKorisnik();
-            try {
-                await api.post('/poruka', {
-                    klijentid: +document.getElementById('pKlijent').value,
-                    korisnikid: k.korisnikid,
-                    tipporuke: document.getElementById('pTipPoruke').value,
-                    sadrzaj: document.getElementById('pSadrzaj').value
-                });
-                toast('Poruka poslana.');
-                zatvoriModal();
-                await load();
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        async function obrisi(id) {
-            if (!confirm('Obrisati poruku?')) return;
-            try { await api.delete('/poruka/' + id); toast('Poruka obrisana.'); await load(); }
-            catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        load();
-    </script>
+    <script></script>
 </body>
 
 </html>

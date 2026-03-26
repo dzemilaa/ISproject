@@ -6,6 +6,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Atelier Bella – Raspored i zadaci</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <style>
+        .fc .fc-toolbar-title { font-size: 1.15rem !important; font-weight: 700 !important; color: #292524 !important; }
+        .fc .fc-button-primary { background-color: #f59e0b !important; border-color: #d97706 !important; border-radius: 0.5rem !important; font-weight: 500 !important; text-transform: capitalize !important;}
+        .fc .fc-button-primary:hover { background-color: #d97706 !important; }
+        .fc .fc-button-primary:disabled { background-color: #fcd34d !important; border-color: #fcd34d !important; }
+        .fc-theme-standard th { padding: 4px 0 !important; background-color: #fafaf9 !important; border-color: #e7e5e4 !important; color: #57534e !important; text-transform: uppercase !important; font-size: 0.70rem !important; }
+        .fc-theme-standard td, .fc-theme-standard th { border-color: #e7e5e4 !important; }
+        .fc .fc-daygrid-day.fc-day-today { background-color: #fef9c3 !important; }
+        .fc-event { padding: 4px !important; border-radius: 6px !important; font-size: 0.75rem !important; border: none !important; margin-bottom: 3px !important; cursor: pointer !important; font-weight: 700 !important; }
+        .fc-event-title.fc-sticky { white-space: normal !important; overflow: hidden; display: block; line-height: 1.2; word-break: break-word; }
+        .fc-daygrid-event-harness { margin-top: 2px !important; margin-bottom: 2px !important; }
+        .fc-event-proba { background-color: #2563eb !important; color: #ffffff !important; box-shadow: 0 1px 3px rgba(37,99,235,0.3) !important; }
+        .fc-event-izrada { background-color: #ea580c !important; color: #ffffff !important; box-shadow: 0 1px 3px rgba(234,88,12,0.3) !important; }
+        .fc-event-isporuka { background-color: #16a34a !important; color: #ffffff !important; box-shadow: 0 1px 3px rgba(22,163,74,0.3) !important; }
+    </style>
 </head>
 
 <body class="bg-stone-50 min-h-screen">
@@ -15,10 +31,16 @@
         <main class="flex-1 p-6 pb-24 sm:pb-6">
             <div class="flex items-center justify-between mb-6">
                 <h2 class="text-2xl font-bold text-stone-800">Raspored i zadaci</h2>
-                <div id="adminBtns" class="hidden flex gap-2">
-                    <button onclick="document.getElementById('modalZadatak').classList.remove('hidden')"
-                        class="bg-amber-800 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-amber-900 transition shadow-sm">+
-                        Novi zadatak</button>
+                <div class="flex gap-2">
+                    <button id="btnTogglePrikaz" onclick="togglePrikaz()"
+                        class="bg-stone-200 text-stone-700 px-4 py-2 rounded-xl text-sm font-bold hover:bg-stone-300 transition shadow-sm border border-stone-300">
+                        🗓️ Prikaži Kalendar
+                    </button>
+                    <div id="adminBtns" class="hidden flex gap-2">
+                        <button onclick="document.getElementById('modalZadatak').classList.remove('hidden')"
+                            class="bg-amber-800 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-amber-900 transition shadow-sm">+
+                            Zadatak</button>
+                    </div>
                 </div>
             </div>
 
@@ -27,35 +49,50 @@
             </div>
 
             <div id="content" class="hidden">
-                <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3">Zadaci</h3>
-                <div id="listaZadataka" class="flex flex-col gap-2 mb-8"></div>
-                
-                <div class="grid lg:grid-cols-3 gap-6">
+                <div id="sekcijaZadaci">
+                    <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3">Zadaci</h3>
+                    <div id="listaZadataka" class="flex flex-col gap-2 mb-8"></div>
+                </div>
+
+                <div id="kanbanPrikaz" class="grid lg:grid-cols-3 gap-6 transition-all">
                     <div>
-                        <h3 class="text-sm font-semibold text-blue-600 uppercase tracking-wide mb-4 flex items-center gap-2">
-                             <span class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-sm">📏</span> Proba
+                        <h3 id="naslovKol1"
+                            class="text-sm font-semibold text-blue-600 uppercase tracking-wide mb-4 flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-sm">📏</span>
+                            Proba
                         </h3>
                         <div id="listaProba" class="flex flex-col gap-3"></div>
                     </div>
                     <div>
-                        <h3 class="text-sm font-semibold text-amber-600 uppercase tracking-wide mb-4 flex items-center gap-2">
-                            <span class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-sm">🧵</span> Izrada
+                        <h3 id="naslovKol2"
+                            class="text-sm font-semibold text-amber-600 uppercase tracking-wide mb-4 flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-sm">🧵</span>
+                            Izrada
                         </h3>
                         <div id="listaIzrada" class="flex flex-col gap-3"></div>
                     </div>
                     <div>
-                        <h3 class="text-sm font-semibold text-green-600 uppercase tracking-wide mb-4 flex items-center gap-2">
-                            <span class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center text-sm">🎁</span> Isporuka
+                        <h3 id="naslovKol3"
+                            class="text-sm font-semibold text-green-600 uppercase tracking-wide mb-4 flex items-center gap-2">
+                            <span
+                                class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center text-sm">🎁</span>
+                            Isporuka
                         </h3>
                         <div id="listaIsporuka" class="flex flex-col gap-3"></div>
                     </div>
+                </div>
+
+                <div id="kalendarPrikaz" class="hidden bg-white p-4 sm:p-6 rounded-2xl border border-stone-200 shadow-sm mt-4 max-w-5xl mx-auto">
+                    <div id="calendar"></div>
                 </div>
             </div>
         </main>
     </div>
     <div id="mobile-nav"></div>
 
-    <!-- Modal zadatak -->
+    
     <div id="modalZadatak" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <h3 class="text-lg font-bold text-stone-800 mb-4">Novi zadatak</h3>
@@ -83,127 +120,10 @@
         </div>
     </div>
 
-    <!-- Modali uklonjeni jer je raspored automatizovan -->
+    
 
     <script src="app.js"></script>
-    <script>
-        if (!Auth.requireLogin()) throw new Error();
-        renderLayout('schedule.html');
-
-        let zadaci = [], rasporedItems = [], narudzbine = [];
-        const statusZadataka = ['u toku', 'završeno', 'otkazano'];
-
-        function zatvoriModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-        function popuniSelectove() {
-            const opts = '<option value="0">Izaberi narudžbinu</option>' + narudzbine.map(n => `<option value="${n.narudzbinaid}">${n.tipodece} — ${n.klijentImePrezime || 'Nepoznat klijent'}</option>`).join('');
-            document.getElementById('zNarudzbina').innerHTML = opts;
-        }
-
-        async function load() {
-            try {
-                [zadaci, rasporedItems, narudzbine] = await Promise.all([
-                    api.get('/zadatak'),
-                    api.get('/raspored'),
-                    api.get('/narudzbina')
-                ]);
-                popuniSelectove();
-                render();
-                if (Auth.isKrojac()) document.getElementById('adminBtns').classList.remove('hidden');
-                spinner(false);
-                document.getElementById('content').classList.remove('hidden');
-            } catch (e) {
-                console.error(e);
-                toast('Greška pri učitavanju.', 'error');
-            }
-        }
-
-        function render() {
-            // RENDEROVANJE ZADATAKA
-            const elZ = document.getElementById('listaZadataka');
-            if (!zadaci.length) { elZ.innerHTML = '<div class="text-center py-8 text-stone-400">Nema zadataka.</div>'; }
-            else {
-                elZ.innerHTML = zadaci.map(z => `
-                    <div class="bg-white border rounded-xl px-5 py-4 shadow-sm border-stone-200">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-3">
-                                <input type="checkbox" ${z.status === 'završeno' ? 'checked' : ''} 
-                                       onchange="promeniStatusZadatka(${z.zadatakid}, this.checked)"
-                                       class="w-5 h-5 rounded-full border-stone-300 text-amber-700 focus:ring-amber-400">
-                                <div>
-                                    <p class="text-sm font-medium ${z.status === 'završeno' ? 'line-through text-stone-400' : 'text-stone-700'}">${z.opiszadatka}</p>
-                                </div>
-                            </div>
-                            ${Auth.isKrojac() ? `
-                            <button onclick="obrisiZadatak(${z.zadatakid})" class="text-stone-300 hover:text-red-500 transition">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                            </button>` : ''}
-                        </div>
-                    </div>
-                `).join('');
-            }
-
-            // RENDEROVANJE RASPOREDA (TRI KOLONE)
-            const probe = rasporedItems.filter(i => i.tip === 'proba');
-            const izrade = rasporedItems.filter(i => i.tip === 'izrada');
-            const isporuke = rasporedItems.filter(i => i.tip === 'isporuka');
-
-            const renderItem = (item, boja, ikona) => `
-                <div class="bg-white border ${boja} rounded-2xl p-4 shadow-sm group hover:shadow-md transition-shadow">
-                    <p class="font-bold text-stone-800 text-[13px] leading-tight">${item.naslov.split(': ')[1] || item.naslov}</p>
-                    <p class="text-[11px] text-stone-400 mt-2 font-bold uppercase tracking-wider">${formatDate(item.datum)}</p>
-                </div>
-            `;
-
-            document.getElementById('listaProba').innerHTML = probe.length ? probe.map(i => renderItem(i, 'border-blue-100 bg-blue-50/10', '📏')).join('') : '<p class="text-xs text-stone-400 text-center py-6 border-2 border-dashed border-stone-100 rounded-2xl">Nema proba.</p>';
-            document.getElementById('listaIzrada').innerHTML = izrade.length ? izrade.map(i => renderItem(i, 'border-amber-100 bg-amber-50/10', '🧵')).join('') : '<p class="text-xs text-stone-400 text-center py-6 border-2 border-dashed border-stone-100 rounded-2xl">Nema izrada.</p>';
-            document.getElementById('listaIsporuka').innerHTML = isporuke.length ? isporuke.map(i => renderItem(i, 'border-green-100 bg-green-50/10', '🎁')).join('') : '<p class="text-xs text-stone-400 text-center py-6 border-2 border-dashed border-stone-100 rounded-2xl">Nema isporuka.</p>';
-        }
-
-        async function promeniStatusZadatka(id, zavrseno) {
-            // Instant UI update (optimistična promena)
-            const z = zadaci.find(x => x.zadatakid === id);
-            if (z) {
-                z.status = zavrseno ? 'završeno' : 'u radu';
-                render();
-            }
-            try {
-                await api.put('/zadatak/' + id, { status: zavrseno ? 'završeno' : 'u radu' });
-                // Nema potrebe za load() jer smo već ažurirali UI
-            } catch (e) {
-                toast('Greška pri čuvanju statusa.', 'error');
-                await load(); // Vrati na staro stanje ako pukne
-            }
-        }
-
-        async function izmeniStatusZ(id, status) {
-            try { await api.put('/zadatak/' + id, { status }); toast('Status ažuriran.'); await load(); }
-            catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        async function obrisiZadatak(id) {
-            if (!confirm('Obrisati zadatak?')) return;
-            try { await api.delete('/zadatak/' + id); toast('Zadatak obrisan.'); await load(); }
-            catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        async function sacuvajZadatak() {
-            try {
-                await api.post('/zadatak', {
-                    narudzbinaid: +document.getElementById('zNarudzbina').value,
-                    opiszadatka: document.getElementById('zOpis').value,
-                    rok: document.getElementById('zRok').value
-                });
-                toast('Zadatak kreiran.');
-                zatvoriModal('modalZadatak');
-                await load();
-            } catch (e) { toast('Greška: ' + e.message, 'error'); }
-        }
-
-        // sacuvajRaspored uklonjen jer je automatizovan
-
-        load();
-    </script>
+    <script></script>
 </body>
 
 </html>
