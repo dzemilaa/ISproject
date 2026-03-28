@@ -14,36 +14,42 @@
     <div class="flex">
         <div id="sidebar"></div>
         <main class="flex-1 p-4 sm:p-6 pb-24 sm:pb-6">
-            <h2 class="text-2xl font-bold text-stone-800 mb-6 flex items-center gap-2"><span>📊</span> Napredna Analitika</h2>
+            <h2 class="text-2xl font-bold text-stone-800 mb-6 flex items-center gap-2"><span>📊</span> Napredna
+                Analitika</h2>
 
             <div id="spinner" class="flex justify-center items-center h-40">
                 <div class="animate-spin w-8 h-8 border-4 border-amber-700 border-t-transparent rounded-full"></div>
             </div>
 
             <div id="content" class="hidden flex-col gap-6">
-                
-                
-                <div class="bg-gradient-to-r from-stone-800 to-stone-900 rounded-2xl p-6 text-white shadow-md flex items-center justify-between">
+
+
+                <div
+                    class="bg-gradient-to-r from-stone-800 to-stone-900 rounded-2xl p-6 text-white shadow-md flex items-center justify-between">
                     <div>
-                        <p class="text-stone-400 text-sm font-semibold uppercase tracking-wider mb-2">Prosečno vreme izrade</p>
-                        <p class="text-4xl font-black"><span id="avgRok">0</span> <span class="text-xl font-normal text-stone-300">dana</span></p>
+                        <p class="text-stone-400 text-sm font-semibold uppercase tracking-wider mb-2">Prosečno vreme
+                            izrade</p>
+                        <p class="text-4xl font-black"><span id="avgRok">0</span> <span
+                                class="text-xl font-normal text-stone-300">dana</span></p>
                         <p class="text-[10px] text-stone-500 mt-2">*Od datuma unosa do realizovane isporuke</p>
                     </div>
                     <div class="text-5xl opacity-30">⏱️</div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    
+
                     <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
-                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Broj realizovanih narudžbina (po mesecima)</h3>
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Broj realizovanih
+                            narudžbina (po mesecima)</h3>
                         <div class="relative h-36 w-full">
                             <canvas id="chartMeseci"></canvas>
                         </div>
                     </div>
 
-                    
+
                     <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
-                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Najtraženiji tipovi odeće</h3>
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Najtraženiji tipovi
+                            odeće</h3>
                         <div class="h-64 flex justify-center">
                             <canvas id="chartOdeca"></canvas>
                         </div>
@@ -51,19 +57,21 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    
+
                     <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
-                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Top 5 Klijenata po potrošnji</h3>
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Top 5 Klijenata po
+                            potrošnji</h3>
                         <div id="listaKlijenata" class="flex flex-col gap-2"></div>
                     </div>
 
-                    
+
                     <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5">
-                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Najviše utrošeni materijali (Količina)</h3>
+                        <h3 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-4">Najviše utrošeni
+                            materijali (Količina)</h3>
                         <div id="listaMaterijala" class="flex flex-col gap-2"></div>
                     </div>
                 </div>
-                
+
             </div>
         </main>
     </div>
@@ -71,6 +79,51 @@
     <div id="mobile-nav"></div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+        if (document.title.includes('Analitika')) {
+            Auth.requireLogin();
+            if (!Auth.isSef()) { window.location.href = 'dashboard.html'; } else {
+                renderLayout('analitika.html');
+                ucitajAnalitiku();
+            }
+        }
+        async function ucitajAnalitiku() {
+            showSpinner(true); showContent(false);
+            try {
+                const d = await api.get('/finansije/analitika');
+                document.getElementById('avgRok').textContent = d.prosecan_rok_izrade ?? 0;
+                // Chart meseci
+                const cm = document.getElementById('chartMeseci');
+                if (cm && window.Chart && d.po_mesecima) {
+                    const ctx = cm.getContext('2d');
+                    new Chart(ctx, { type: 'bar', data: { labels: d.po_mesecima.map(x => x.mesec), datasets: [{ label: 'Narudžbine', data: d.po_mesecima.map(x => x.broj), backgroundColor: '#d97706', borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+                }
+                // Chart odeca
+                const co = document.getElementById('chartOdeca');
+                if (co && window.Chart && d.tipovi_odece) {
+                    const ctx = co.getContext('2d');
+                    new Chart(ctx, { type: 'doughnut', data: { labels: d.tipovi_odece.map(x => x.tip || '—'), datasets: [{ data: d.tipovi_odece.map(x => x.broj), backgroundColor: ['#d97706', '#92400e', '#b45309', '#78350f', '#fbbf24'] }] }, options: { responsive: true, plugins: { legend: { position: 'right' } } } });
+                }
+                // Top klijenti
+                const lk = document.getElementById('listaKlijenata');
+                if (lk && d.top_klijenti) lk.innerHTML = d.top_klijenti.map((k, i) => `
+      <div class="flex items-center justify-between py-2 border-b border-stone-100 last:border-0">
+        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold flex items-center justify-center">${i + 1}</span><span class="text-sm font-medium text-stone-800">${k.ime} ${k.prezime}</span></div>
+        <span class="text-sm font-bold text-stone-800">${formatBroj(k.ukupna_vrednost || 0)} RSD</span>
+      </div>`).join('');
+                // Utrosak materijal
+                const lm = document.getElementById('listaMaterijala');
+                if (lm && d.utrosak_materijala) lm.innerHTML = d.utrosak_materijala.map((m, i) => `
+      <div class="flex items-center justify-between py-2 border-b border-stone-100 last:border-0">
+        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-stone-100 text-stone-600 text-xs font-bold flex items-center justify-center">${i + 1}</span><span class="text-sm font-medium text-stone-800">${m.materijal || '—'}</span></div>
+        <span class="text-sm font-bold text-stone-700">${formatBroj(m.ukupno)} ${m.jm || ''}</span>
+      </div>`).join('');
+                document.getElementById('content').classList.remove('hidden');
+                document.getElementById('content').classList.add('flex');
+            } catch (e) { toast(e.message, 'error'); }
+            finally { showSpinner(false); }
+        }
+    </script>
 </body>
+
 </html>

@@ -23,35 +23,38 @@
             </div>
 
             <div id="content" class="hidden">
-                
+
                 <div id="finansijskaAnalitika">
-                <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3 mt-2 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Finansijska analitika
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    <div
-                        class="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-2xl p-6 shadow-sm">
-                        <p class="text-xs text-green-700 font-bold uppercase tracking-wide mb-1">Ukupan Prihod</p>
-                        <p id="hPrihod" class="text-4xl font-black text-green-800 tracking-tight">–</p>
-                        <p class="text-[10px] text-green-600 font-medium mt-2">Sve proknjižene uplate celog sistema</p>
+                    <h3
+                        class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3 mt-2 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Finansijska analitika
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div
+                            class="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-2xl p-6 shadow-sm">
+                            <p class="text-xs text-green-700 font-bold uppercase tracking-wide mb-1">Ukupan Prihod</p>
+                            <p id="hPrihod" class="text-4xl font-black text-green-800 tracking-tight">–</p>
+                            <p class="text-[10px] text-green-600 font-medium mt-2">Sve proknjižene uplate celog sistema
+                            </p>
+                        </div>
+                        <div
+                            class="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                            <p class="text-xs text-red-700 font-bold uppercase tracking-wide mb-1">Ukupni Odlivi</p>
+                            <p id="hOdliv" class="text-4xl font-black text-red-800 tracking-tight">–</p>
+                            <p id="hOdlivDetalji" class="text-[10px] text-red-600 font-medium mt-2">Nabavke: 0 | Plate:
+                                0
+                            </p>
+                        </div>
+                        <div
+                            class="bg-gradient-to-br from-stone-800 to-stone-900 border border-stone-800 rounded-2xl p-6 shadow-md text-white">
+                            <p class="text-xs text-stone-400 font-bold uppercase tracking-wide mb-1">Trenutna dobit</p>
+                            <p id="hProfit" class="text-4xl font-black tracking-tight text-white">–</p>
+                            <p class="text-[10px] text-stone-400 font-medium mt-2">Prihod umanjen za sve troškove</p>
+                        </div>
                     </div>
-                    <div
-                        class="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
-                        <p class="text-xs text-red-700 font-bold uppercase tracking-wide mb-1">Ukupni Odlivi</p>
-                        <p id="hOdliv" class="text-4xl font-black text-red-800 tracking-tight">–</p>
-                        <p id="hOdlivDetalji" class="text-[10px] text-red-600 font-medium mt-2">Nabavke: 0 | Plate: 0
-                        </p>
-                    </div>
-                    <div
-                        class="bg-gradient-to-br from-stone-800 to-stone-900 border border-stone-800 rounded-2xl p-6 shadow-md text-white">
-                        <p class="text-xs text-stone-400 font-bold uppercase tracking-wide mb-1">Trenutna dobit</p>
-                        <p id="hProfit" class="text-4xl font-black tracking-tight text-white">–</p>
-                        <p class="text-[10px] text-stone-400 font-medium mt-2">Prihod umanjen za sve troškove</p>
-                    </div>
-                </div>
                 </div>
 
-                
+
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
                         <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Ukupno klijenata</p>
@@ -68,24 +71,27 @@
                         <p id="niskeZalihe" class="text-3xl font-bold text-stone-800">–</p>
                         <span class="text-xl">🧵</span>
                     </div>
-                    <div id="karticaNeplaceno" class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
+                    <a href="payments.html" id="karticaNeplaceno"
+                        class="block bg-white border border-stone-200 rounded-2xl p-5 shadow-sm hover:shadow-md hover:bg-stone-50 transition cursor-pointer">
                         <p class="text-xs text-stone-400 font-medium uppercase tracking-wide mb-1">Neplaćeno</p>
                         <p id="neplaceno" class="text-3xl font-bold text-stone-800">–</p>
                         <span class="text-xl">💳</span>
-                    </div>
+                    </a>
                 </div>
 
-                
-                <div id="podsetniciRokovi" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl shadow-sm mb-8">
+
+                <div id="podsetniciRokovi"
+                    class="hidden bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl shadow-sm mb-8">
                     <div class="px-6 py-4 border-b border-amber-200/50 flex items-center justify-between">
-                        <h3 class="font-bold text-amber-800 flex items-center gap-2"><span class="text-xl">⚠️</span> Podsetnici za važne rokove</h3>
+                        <h3 class="font-bold text-amber-800 flex items-center gap-2"><span class="text-xl">⚠️</span>
+                            Podsetnici za važne rokove</h3>
                     </div>
                     <div id="listaPodsetnika" class="divide-y divide-amber-100 px-2 py-2">
-                        
+
                     </div>
                 </div>
 
-                
+
                 <div class="bg-white border border-stone-200 rounded-2xl shadow-sm">
                     <div class="px-6 py-4 border-b border-stone-100">
                         <h3 class="font-semibold text-stone-700">Nedavne narudžbine</h3>
@@ -99,7 +105,74 @@
     <div id="mobile-nav"></div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+        if (document.querySelector('title')?.textContent.includes('Kontrolna tabla')) {
+            Auth.requireLogin();
+            renderLayout('dashboard.html');
+            (async () => {
+                const cacheKey = 'cache_dashboard_' + (Auth.getUloga());
+                const cache = localStorage.getItem(cacheKey);
+                
+                function popuniPodatke(d) {
+                    document.getElementById('ukupnoKlijenata').textContent = d.ukupnoklijenata ?? '—';
+                    document.getElementById('ukupnoNarudzbina').textContent = d.ukupnonarudzbina ?? '—';
+                    document.getElementById('niskeZalihe').textContent = d.niskezalihe ?? '—';
+                    document.getElementById('neplaceno').textContent = d.neplaceno ?? '—';
+                    if (Auth.isSef()) {
+                        document.getElementById('hPrihod').textContent = formatBroj(d.prihod) + ' RSD';
+                        document.getElementById('hOdliv').textContent = formatBroj(d.ukupno_odlivi) + ' RSD';
+                        document.getElementById('hOdlivDetalji').textContent = `Nabavke: ${formatBroj(d.rashod_nabavke)} | Plate: ${formatBroj(d.rashod_plate)}`;
+                        document.getElementById('hProfit').textContent = formatBroj(d.dobit) + ' RSD';
+                    } else {
+                        const fa = document.getElementById('finansijskaAnalitika');
+                        if (fa) fa.classList.add('hidden');
+                    }
+                    const listaEl = document.getElementById('recentNarudzbine');
+                    if (listaEl && d.recentnarudzbine) {
+                        listaEl.innerHTML = d.recentnarudzbine.map(n => `
+          <div class="flex items-center justify-between px-6 py-3 hover:bg-stone-50 transition">
+            <div>
+              <p class="text-sm font-medium text-stone-800">${n.klijentImePrezime || '—'} — ${n.tipodece || '—'}</p>
+              <p class="text-xs text-stone-400">${formatDate(n.datumkreiranja)}</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full border font-medium ${statusKlasa(n.status)}">${n.status}</span>
+          </div>`).join('') || '<p class="px-6 py-4 text-sm text-stone-400">Nema narudžbina.</p>';
+                    }
+                }
+
+                if (cache) {
+                    popuniPodatke(JSON.parse(cache));
+                    showSpinner(false); showContent(true);
+                }
+
+                try {
+                    const d = await api.get('/finansije/dashboard');
+                    localStorage.setItem(cacheKey, JSON.stringify(d));
+                    popuniPodatke(d);
+                    
+                    // Podsetnici za rokove - uvek radimo na svežim podacima
+                    const danas = new Date(); danas.setHours(0, 0, 0, 0);
+                    const za7 = new Date(danas); za7.setDate(za7.getDate() + 7);
+                    const rod = (d.recentnarudzbine || []).filter(n => {
+                        if (['završeno', 'završena', 'otkazano'].includes(n.status)) return false;
+                        const rp = n.rokprobe ? new Date(n.rokprobe) : null;
+                        const ri = n.rokisporuke ? new Date(n.rokisporuke) : null;
+                        return (rp && rp >= danas && rp <= za7) || (ri && ri >= danas && ri <= za7);
+                    });
+                    if (Auth.isKrojac() && rod.length) {
+                        document.getElementById('podsetniciRokovi')?.classList.remove('hidden');
+                        const lp = document.getElementById('listaPodsetnika');
+                        if (lp) lp.innerHTML = rod.map(n => `
+          <div class="flex items-center justify-between px-4 py-2">
+            <span class="text-sm text-amber-800 font-medium">${n.klijentImePrezime || '—'} — ${n.tipodece || '—'}</span>
+            <span class="text-xs text-amber-600">Isporuka: ${formatDate(n.rokisporuke)}</span>
+          </div>`).join('');
+                    }
+                } catch (err) { toast(err.message, 'error'); }
+                finally { showSpinner(false); showContent(true); }
+            })();
+        }
+    </script>
 </body>
 
 </html>

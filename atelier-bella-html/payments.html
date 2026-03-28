@@ -78,7 +78,113 @@
     </div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+let _placanja = [], _sveNarudzbine = [];
+if (document.title.includes('Plaćanja')) {
+    Auth.requireLogin();
+    renderLayout('payments.html');
+    if (Auth.isKrojac()) document.getElementById('btnNovoPlacanje')?.classList.remove('hidden');
+    ucitajPlacanja();
+}
+async function ucitajPlacanja() {
+    showSpinner(true); showContent(false);
+    try {
+        _placanja = await api.get('/placanje');
+        _sveNarudzbine = await api.get('/narudzbina');
+        const sel = document.getElementById('pNarudzbina');
+        if (sel) sel.innerHTML = '<option value="0">Izaberi narudžbinu</option>' + _sveNarudzbine.map(n => `<option value="${n.narudzbinaid}">${n.klijentImePrezime || 'Klijent'} — ${n.tipodece || '—'}</option>`).join('');
+        renderPlacanja(_placanja);
+    } catch (e) { toast(e.message, 'error'); }
+    finally { showSpinner(false); showContent(true); }
+}
+function renderPlacanja(lista) {
+    let ukPlacenoSve = 0, ukNeplacenoSve = 0;
+    const el = document.getElementById('listaPlacanja'); if (!el) return;
+    
+    // Grupiši plaćanja po narudžbini
+    const grupisano = {};
+    lista.forEach(p => {
+        if (!grupisano[p.narudzbinaid]) grupisano[p.narudzbinaid] = [];
+        grupisano[p.narudzbinaid].push(p);
+    });
+
+    const ids = Object.keys(grupisano).sort((a,b) => b - a);
+
+    el.innerHTML = ids.map(narId => {
+        const oPlacanja = grupisano[narId];
+        const n = _sveNarudzbine.find(x => String(x.narudzbinaid) === String(narId));
+        if (!n) return '';
+
+        const klijent = n.klijentImePrezime || '—';
+        const ukupnaCena = parseFloat(n.cena || 0);
+
+        let placenIznos = 0;
+        oPlacanja.forEach(p => {
+            if (p.status === 'plaćeno') {
+                placenIznos += parseFloat(p.iznos || 0);
+                ukPlacenoSve += parseFloat(p.iznos || 0);
+            } else {
+                ukNeplacenoSve += parseFloat(p.iznos || 0);
+            }
+        });
+
+        const preostalo = ukupnaCena - placenIznos;
+
+        return `
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 mb-4 hover:shadow-md transition">
+      <div class="flex flex-wrap justify-between items-start gap-3 mb-4">
+        <div>
+          <h4 class="text-base font-bold text-stone-800">${n.tipodece || 'Narudžbina'} <span class="text-stone-400 font-normal text-sm">· ${klijent}</span></h4>
+          <p class="text-[10px] text-stone-400 uppercase tracking-widest font-bold mt-1">Status narudžbine: ${n.status}</p>
+        </div>
+        <div class="bg-stone-50 px-3 py-1.5 rounded-xl border border-stone-100 text-right">
+          <p class="text-[10px] text-stone-400 uppercase font-black tracking-tighter">Ukupna vrednost</p>
+          <p class="text-base font-black text-stone-800">${formatBroj(ukupnaCena)} RSD</p>
+        </div>
+      </div>
+
+      <div class="space-y-2 mb-4">
+        ${oPlacanja.map(p => {
+            const isP = p.status === 'plaćeno';
+            return `
+            <div class="flex items-center justify-between text-sm p-3 rounded-xl ${isP ? 'bg-green-50/50 border border-green-100' : 'bg-red-50/50 border border-red-100'}">
+              <div>
+                <span class="font-bold border-b border-dotted ${isP ? 'text-green-700 border-green-200' : 'text-red-700 border-red-200'}">${p.tipplacanja}</span>
+                <span class="text-[10px] text-stone-400 ml-2">${formatDate(p.datumplacanja)}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-bold ${isP ? 'text-green-700' : 'text-red-600'}">${formatBroj(p.iznos)} RSD</span>
+                ${(Auth.isKrojac() && !isP) ? `<button onclick="oznaciPlaceno(${p.placanjeid})" class="p-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition" title="Potvrdi uplatu">✓</button>` : `<span class="text-xs ${isP ? 'text-green-600' : 'text-red-400'} font-bold">${isP ? 'PLAĆENO' : 'DUG'}</span>`}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+
+      <div class="pt-3 border-t border-stone-100 flex justify-between items-center">
+        <div>
+           <p class="text-[10px] text-stone-400 font-bold uppercase tracking-widest">Preostalo za naplatu:</p>
+           <p class="text-lg font-black ${preostalo > 0 ? 'text-red-600' : 'text-green-700'}">${formatBroj(preostalo < 0 ? 0 : preostalo)} RSD</p>
+        </div>
+        ${preostalo <= 0 ? '<div class="px-4 py-2 bg-green-100 text-green-700 rounded-xl text-xs font-black uppercase tracking-widest">U potpunosti isplaćeno</div>' : ''}
+      </div>
+    </div>`;
+    }).join('') || '<p class="text-sm text-stone-400">Nema evidentiranih plaćanja.</p>';
+    
+    const up = document.getElementById('ukupnoPlaceno'); if (up) up.textContent = formatBroj(ukPlacenoSve) + ' RSD';
+    const un = document.getElementById('ukupnoNeplaceno'); if (un) un.textContent = formatBroj(ukNeplacenoSve) + ' RSD';
+}
+async function sacuvaj() {
+    const narId = parseInt(document.getElementById('pNarudzbina').value);
+    const iznos = parseFloat(document.getElementById('pIznos').value);
+    if (!narId || !iznos) { toast('Popunite sva polja!', 'error'); return; }
+    try { await api.post('/placanje', { narudzbinaid: narId, iznos, tipplacanja: document.getElementById('pTip').value }); zatvoriModal('modalPlacanje'); toast('Plaćanje sačuvano!'); ucitajPlacanja(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+async function oznaciPlaceno(id) {
+    try { await api.put(`/placanje/${id}`, { status: 'plaćeno' }); toast('Označeno kao plaćeno!'); ucitajPlacanja(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+</script>
 </body>
 
 </html>

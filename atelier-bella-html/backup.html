@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Atelier Bella – Backup i Offline Rad</title>
+    <title>Atelier Bella – Rezervna kopija</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -13,29 +13,24 @@
     <div class="flex">
         <div id="sidebar"></div>
         <main class="flex-1 p-4 sm:p-6 pb-24 sm:pb-6 max-w-4xl">
-            <h2 class="text-2xl font-bold text-stone-800 mb-2 flex items-center gap-2"><span>💾</span> Backup i Offline
-                Rad</h2>
-            <p class="text-stone-500 text-sm mb-8">Čuvanje podataka i rad bez interneta.</p>
+            <h2 class="text-2xl font-bold text-stone-800 mb-2 flex items-center gap-2"><span>💾</span> Rezervna kopija (Backup)</h2>
+            <p class="text-stone-500 text-sm mb-8">Sigurno čuvanje i uvoz podataka baze.</p>
 
-            
             <div class="mb-8">
                 <h3 class="text-xs font-bold text-stone-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span> Backup baze podataka
+                    <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span> Upravljanje podacima
                 </h3>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    
                     <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-6">
                         <div class="flex items-center gap-3 mb-3">
-                            <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center text-xl">⬇️
-                            </div>
+                            <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center text-xl">⬇️</div>
                             <div>
                                 <p class="font-bold text-stone-800 text-sm">Preuzmi rezervnu kopiju</p>
                                 <p class="text-xs text-stone-400">Eksportuj sve podatke kao JSON</p>
                             </div>
                         </div>
-                        <p class="text-xs text-stone-500 mb-4 leading-relaxed">Preuzima kompletan snapshot baze:
-                            klijenti, narudžbine, materijali, plaćanja, zaposlenici i sve ostalo.</p>
+                        <p class="text-xs text-stone-500 mb-4 leading-relaxed">Preuzima kompletan snapshot baze: klijenti, narudžbine, materijali, plaćanja i zaposleni.</p>
                         <button id="btnExport" onclick="exportBackup()"
                             class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition shadow-sm flex items-center justify-center gap-2">
                             <span>⬇️</span> Preuzmi backup (.json)
@@ -43,25 +38,19 @@
                         <div id="exportStatus" class="mt-2 text-xs text-center text-stone-400 hidden"></div>
                     </div>
 
-                    
                     <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-6">
                         <div class="flex items-center gap-3 mb-3">
-                            <div class="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center text-xl">⬆️
-                            </div>
+                            <div class="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center text-xl">⬆️</div>
                             <div>
                                 <p class="font-bold text-stone-800 text-sm">Uvezi rezervnu kopiju</p>
                                 <p class="text-xs text-stone-400">Importuj JSON backup fajl</p>
                             </div>
                         </div>
-                        <p class="text-xs text-stone-500 mb-4 leading-relaxed">Uvozi prethodno preuzeti backup fajl u
-                            bazu. Duplikati se automatski preskaču.</p>
-                        <label
-                            class="w-full cursor-pointer flex flex-col items-center gap-2 border-2 border-dashed border-stone-300 rounded-xl p-4 hover:border-amber-400 hover:bg-amber-50/50 transition mb-3">
+                        <p class="text-xs text-stone-500 mb-4 leading-relaxed">Uvozi prethodno preuzeti backup fajl u bazu. Duplikati se automatski preskaču.</p>
+                        <label class="w-full cursor-pointer flex flex-col items-center gap-2 border-2 border-dashed border-stone-300 rounded-xl p-4 hover:border-amber-400 hover:bg-amber-50/50 transition mb-3">
                             <span class="text-2xl">📂</span>
-                            <span id="fileLabel" class="text-xs text-stone-400 font-medium">Klikni da odabereš JSON
-                                fajl</span>
-                            <input type="file" id="importFile" accept=".json" class="hidden"
-                                onchange="handleFileSelect(this)">
+                            <span id="fileLabel" class="text-xs text-stone-400 font-medium">Klikni da odabereš JSON fajl</span>
+                            <input type="file" id="importFile" accept=".json" class="hidden" onchange="handleFileSelect(this)">
                         </label>
                         <button id="btnImport" onclick="importBackup()" disabled
                             class="w-full bg-amber-700 hover:bg-amber-800 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition shadow-sm flex items-center justify-center gap-2">
@@ -71,150 +60,67 @@
                     </div>
                 </div>
             </div>
-
-            
-            <div class="border-t border-stone-200 my-8"></div>
-
-            
-            <div>
-                <h3 class="text-xs font-bold text-stone-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span> Offline rad – Uputstvo za
-                    instalaciju
-                </h3>
-
-                <div
-                    class="bg-blue-50 border border-blue-200 rounded-2xl p-5 mb-4 text-sm text-blue-800 flex items-start gap-3">
-                    <span class="text-xl mt-0.5">ℹ️</span>
-                    <p>Trenutno aplikacija koristi Neon oblak bazu. Za rad bez interneta, potrebno je instalirati
-                        <strong>PostgreSQL lokalno</strong> na računar u radionici i podesiti Laravel da ga koristi.
-                    </p>
-                </div>
-
-                <div class="flex flex-col gap-4">
-                    
-                    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
-                        <div class="flex items-start gap-4">
-                            <div
-                                class="w-8 h-8 bg-stone-800 text-white rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0">
-                                1</div>
-                            <div>
-                                <p class="font-bold text-stone-800 mb-1">Instaliraj PostgreSQL lokalno</p>
-                                <p class="text-xs text-stone-500 mb-3">Preuzmi i instaliraj PostgreSQL na računar
-                                    radionice.</p>
-                                <a href="https://www.postgresql.org/download/windows/" target="_blank"
-                                    class="inline-flex items-center gap-2 bg-stone-800 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-stone-900 transition">
-                                    🔗 postgresql.org/download/windows
-                                </a>
-                                <div class="mt-3 bg-stone-900 rounded-lg p-3 text-xs font-mono text-green-400">
-                                    # Tokom instalacije, zapamti:<br>
-                                    # - Port: 5432<br>
-                                    # - Korisnik: postgres<br>
-                                    # - Lozinka: (tvoja lozinka)
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    
-                    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
-                        <div class="flex items-start gap-4">
-                            <div
-                                class="w-8 h-8 bg-stone-800 text-white rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0">
-                                2</div>
-                            <div>
-                                <p class="font-bold text-stone-800 mb-1">Kreiraj lokalnu bazu i uvezi shemu</p>
-                                <p class="text-xs text-stone-500 mb-2">Otvori pgAdmin ili psql terminal i pokreni:</p>
-                                <div
-                                    class="bg-stone-900 rounded-lg p-3 text-xs font-mono text-green-400 leading-relaxed">
-                                    # U psql terminalu:<br>
-                                    CREATE DATABASE atelier_bella;<br>
-                                    \c atelier_bella<br>
-                                    # Zatim uvezi shemu:<br>
-                                    \i C:/Users/dzemi/Desktop/IS/atelier-bella-laravel/database/atelier_bella_schema.sql
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    
-                    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
-                        <div class="flex items-start gap-4">
-                            <div
-                                class="w-8 h-8 bg-stone-800 text-white rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0">
-                                3</div>
-                            <div>
-                                <p class="font-bold text-stone-800 mb-1">Promeni .env fajl u Laravel projektu</p>
-                                <p class="text-xs text-stone-500 mb-2">Otvori <code
-                                        class="bg-stone-100 px-1 rounded">atelier-bella-laravel/.env</code> i promeni:
-                                </p>
-                                <div class="bg-stone-900 rounded-lg p-3 text-xs font-mono leading-relaxed">
-                                    <span class="text-stone-500"># Stari (Neon oblak):</span><br>
-                                    <span class="text-red-400">DB_CONNECTION=pgsql<br>
-                                        DB_HOST=ep-xxx.neon.tech<br>
-                                        DB_DATABASE=neondb<br>
-                                        DB_USERNAME=neondb_owner<br>
-                                        DB_PASSWORD=xxx</span><br><br>
-                                    <span class="text-stone-500"># Novi (Lokalni):</span><br>
-                                    <span class="text-green-400">DB_CONNECTION=pgsql<br>
-                                        DB_HOST=127.0.0.1<br>
-                                        DB_PORT=5432<br>
-                                        DB_DATABASE=atelier_bella<br>
-                                        DB_USERNAME=postgres<br>
-                                        DB_PASSWORD=tvoja_lozinka</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    
-                    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
-                        <div class="flex items-start gap-4">
-                            <div
-                                class="w-8 h-8 bg-stone-800 text-white rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0">
-                                4</div>
-                            <div>
-                                <p class="font-bold text-stone-800 mb-1">Uvezi podatke iz backup-a</p>
-                                <p class="text-xs text-stone-500 mb-2">Sada pokrni Laravel server i koristi gornje
-                                    <strong>"Uvezi rezervnu kopiju"</strong> dugme sa fajlom koji si prethodno preuzeo
-                                    dok je bio internet. Aplikacija radi potpuno offline!
-                                </p>
-                                <div class="bg-stone-900 rounded-lg p-3 text-xs font-mono text-green-400">
-                                    # Pokretanje servera (bez interneta radi!):<br>
-                                    cd C:\Users\dzemi\Desktop\IS\atelier-bella-laravel<br>
-                                    php artisan serve --host=0.0.0.0 --port=8000
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    
-                    <div class="bg-green-50 rounded-2xl border border-green-200 shadow-sm p-5">
-                        <div class="flex items-start gap-4">
-                            <div
-                                class="w-8 h-8 bg-green-600 text-white rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0">
-                                ✓</div>
-                            <div>
-                                <p class="font-bold text-green-900 mb-1">Sinhronizacija kad se pojavi internet</p>
-                                <p class="text-xs text-green-800 leading-relaxed">
-                                    Kada ponovo dobiješ internet, jednostavno:
-                                <ol class="list-decimal ml-4 mt-1 flex flex-col gap-0.5">
-                                    <li>Promeni .env nazad na Neon podatke (Korak 3)</li>
-                                    <li>Preuzmi novi backup sa servera (⬇️ Preuzmi backup)</li>
-                                    <li>Vrati .env na lokalni (ili ostavi na Neon ako je net stabilan)</li>
-                                </ol>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </main>
     </div>
 
     <div id="mobile-nav"></div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+let _importFajl = null;
+if (document.title.includes('Rezervna') || document.title.includes('Backup')) {
+    Auth.requireLogin();
+    renderLayout('backup.html');
+}
+async function exportBackup() {
+    const btn = document.getElementById('btnExport');
+    const status = document.getElementById('exportStatus');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Pripremam backup...'; }
+    if (status) { status.classList.remove('hidden'); status.textContent = 'Preuzimanje u toku...'; }
+    try {
+        const k = Auth.getKorisnik();
+        const res = await fetch(API + '/backup/export', { headers: { 'Accept': 'application/json', 'X-Uloga': safeHeader(k?.uloga || ''), 'X-Korisnik-ID': String(k?.id || k?.korisnikid || '') } });
+        if (!res.ok) throw new Error('Greška pri preuzimanju');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url;
+        a.download = `atelier-bella-backup-${new Date().toISOString().split('T')[0]}.json`;
+        a.click(); URL.revokeObjectURL(url);
+        if (status) { status.textContent = '✅ Backup preuzet!'; }
+    } catch (e) { if (status) { status.textContent = '❌ Greška: ' + e.message; } toast(e.message, 'error'); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = '⬇️ Preuzmi backup (.json)'; } setTimeout(() => { if (status) status.classList.add('hidden'); }, 3000); }
+}
+function handleFileSelect(input) {
+    _importFajl = input.files[0] || null;
+    const label = document.getElementById('fileLabel');
+    if (label) label.textContent = _importFajl ? _importFajl.name : 'Klikni da odabereš JSON fajl';
+    const btn = document.getElementById('btnImport');
+    if (btn) btn.disabled = !_importFajl;
+}
+async function importBackup() {
+    if (!_importFajl) { toast('Izaberite fajl!', 'error'); return; }
+    const btn = document.getElementById('btnImport');
+    const status = document.getElementById('importStatus');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Uvoz u toku...'; }
+    if (status) { status.classList.remove('hidden'); status.textContent = 'Uvoz podataka...'; }
+    try {
+        const text = await _importFajl.text();
+        const data = JSON.parse(text);
+        if (!data || !data.info) { throw new Error('Fajl nije validan Atelier Bella backup (fali "info").'); }
+
+        const res = await api.post('/backup/import', data);
+        if (status) { status.textContent = '✅ Backup uvezen uspješno!'; }
+        toast(res?.poruka || 'Backup uvezen uspješno!');
+        _importFajl = null;
+        const fi = document.getElementById('importFile'); if (fi) fi.value = '';
+        const fl = document.getElementById('fileLabel'); if (fl) fl.textContent = 'Klikni da odabereš JSON fajl';
+    } catch (e) { 
+        if (status) { status.textContent = '❌ Greška: ' + e.message; } 
+        toast('Greška pri uvozu: ' + e.message, 'error'); 
+    }
+    finally { if (btn) { btn.disabled = false; btn.textContent = '⬆️ Uvezi backup'; } setTimeout(() => { if (status) status.classList.add('hidden'); }, 4000); }
+}
+</script>
 </body>
 
 </html>

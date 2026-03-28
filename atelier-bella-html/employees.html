@@ -31,7 +31,7 @@
     </div>
     <div id="mobile-nav"></div>
 
-    
+    <!-- Modal -->
     <div id="modalKorisnik" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <h3 id="modalKTitle" class="text-lg font-bold text-stone-800 mb-4">Dodaj zaposlenog</h3>
@@ -63,7 +63,164 @@
     </div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+        if (!Auth.requireLogin()) throw new Error();
+        renderLayout('employees.html');
+
+        let korisnici = [], narudzbine = [], isplate = [], editId = null;
+
+        function zatvoriModal() { document.getElementById('modalKorisnik').classList.add('hidden'); }
+
+        function ulogaKlasa(uloga) {
+            return uloga === 'krojač' ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-blue-100 text-blue-700 border-blue-200';
+        }
+
+        async function load() {
+            try {
+                [korisnici, narudzbine, isplate] = await Promise.all([
+                    api.get('/korisnik'), 
+                    api.get('/narudzbina'),
+                    api.get('/isplata')
+                ]);
+                render();
+                showSpinner(false);
+                showContent(true);
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function isplati(id, ime, mesecKljuc) {
+            const iznos = prompt(`Unesite iznos plate za radnika ${ime} u ovom mesecu (RSD):`);
+            if (!iznos || isNaN(iznos)) return;
+            
+            try {
+                await api.post('/isplata', { 
+                    id_radnika: id, 
+                    ime: ime, 
+                    iznos: Number(iznos), 
+                    mesec: mesecKljuc 
+                });
+                toast(`Zabeležena plata od ${iznos} RSD za radnika ${ime}. Odliv dodat u bazu i Controlnu tablu.`);
+                await load();
+            } catch (e) {
+                toast('Greška pri isplati: ' + (e.greska || e.message || 'Nepoznata greška'), 'error');
+            }
+        }
+
+        function render() {
+            const el = document.getElementById('listaKorisnika');
+            if (!korisnici.length) { el.innerHTML = '<div class="col-span-3 text-center py-12 text-stone-400">Nema zaposlenih.</div>'; return; }
+
+            const datum = new Date();
+            const imenikMeseci = ['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'];
+            const imeMeseca = imenikMeseci[datum.getMonth()];
+            const sadasnjiMesecKljuc = `${datum.getFullYear()}-${datum.getMonth() + 1}`;
+
+            el.innerHTML = korisnici.map(k => {
+                const mojeNar = narudzbine.filter(n => (n.korisnikid || n.korisnikId) === (k.korisnikid || k.korisnikId));
+                const zavrsene = mojeNar.filter(n => n.status === 'završeno').length;
+                const aktivne = mojeNar.length - zavrsene;
+
+                const isplateLog = isplate.filter(i => Number(i.id_radnika) === Number(k.korisnikid || k.korisnikId));
+
+                // Izračunaj platu ovog meseca
+                const isplataOvogMeseca = isplateLog.find(i => {
+                    if (i.mesec) return i.mesec === sadasnjiMesecKljuc;
+                    const d = new Date(i.created_at || i.datum);
+                    return `${d.getFullYear()}-${d.getMonth() + 1}` === sadasnjiMesecKljuc;
+                });
+
+                const dgmIsplati = isplataOvogMeseca ?
+                    `<button class="w-full text-[11px] py-1.5 bg-green-50 text-green-700 font-bold rounded-lg border border-green-200 mb-1 uppercase tracking-wider cursor-default shadow-sm">✅ Isplaćeno za ${imeMeseca}</button>` :
+                    `<button onclick="isplati(${k.korisnikid || k.korisnikId}, '${k.ime}', '${sadasnjiMesecKljuc}')" class="w-full text-[11px] py-1.5 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-bold rounded-lg hover:from-emerald-700 hover:to-emerald-600 transition shadow-sm mb-1 uppercase tracking-wider">Isplati za ${imeMeseca}</button>`;
+
+                const isSef = k.uloga === 'šef';
+
+                return `
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-800 font-bold text-lg uppercase">${(k.ime || '?').charAt(0)}</div>
+              <div>
+                <p class="font-semibold text-stone-800">${k.ime} ${k.prezime}</p>
+                <p class="text-xs text-stone-400">@${k.korisnickoime || k.korisnickoIme}</p>
+              </div>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full border font-medium ${ulogaKlasa(k.uloga)}">${k.uloga}</span>
+          </div>
+          ${!isSef ? `
+          <div class="bg-stone-50 border border-stone-100 rounded-xl p-3 mb-4 mt-2">
+            <p class="text-[10px] text-stone-400 font-bold uppercase tracking-wide mb-2">Analitika performansi</p>
+            <div class="flex justify-between text-xs mb-1">
+                <span class="text-stone-500">Aktivno radi:</span>
+                <span class="font-bold text-stone-700">${aktivne} kom</span>
+            </div>
+            <div class="flex justify-between text-xs mb-1">
+                <span class="text-stone-500">Završio do sad:</span>
+                <span class="font-bold text-green-700">${zavrsene} kom</span>
+            </div>
+          </div>
+          ` : '<div class="mb-4 mt-2 py-4 text-center border-t border-b border-stone-100"><p class="text-[10px] text-stone-400 font-bold uppercase tracking-wide">Administrator Sistema</p></div>'}
+          
+          <div class="flex flex-col gap-2">
+            ${!isSef ? dgmIsplati : ''}
+            <div class="flex gap-2">
+              <button onclick="otvoriIzmenu(${k.korisnikid || k.korisnikId})" class="flex-1 text-xs py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition">Profil</button>
+              ${!isSef ? `<button onclick="obrisi(${k.korisnikid || k.korisnikId})" class="flex-1 text-xs py-1.5 bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Ukloni</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+            }).join('');
+        }
+
+        function otvoriDodavanje() {
+            editId = null;
+            document.getElementById('modalKTitle').textContent = 'Dodaj zaposlenog';
+            document.getElementById('lozinkaLabel').textContent = 'Lozinka';
+            ['kIme', 'kPrezime', 'kKorisnickoIme', 'kLozinka'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('kUloga').value = 'krojač';
+            document.getElementById('modalKorisnik').classList.remove('hidden');
+        }
+
+        function otvoriIzmenu(id) {
+            editId = id;
+            const k = korisnici.find(x => (x.korisnikid || x.korisnikId) === id);
+            document.getElementById('modalKTitle').textContent = 'Izmeni zaposlenog';
+            document.getElementById('lozinkaLabel').textContent = 'Nova lozinka (ostavite prazno za bez izmene)';
+            document.getElementById('kIme').value = k.ime || '';
+            document.getElementById('kPrezime').value = k.prezime || '';
+            document.getElementById('kKorisnickoIme').value = k.korisnickoime || k.korisnickoIme || '';
+            document.getElementById('kLozinka').value = '';
+            document.getElementById('kUloga').value = k.uloga || 'krojač';
+            document.getElementById('modalKorisnik').classList.remove('hidden');
+        }
+
+        async function sacuvaj() {
+            const body = {
+                ime: document.getElementById('kIme').value,
+                prezime: document.getElementById('kPrezime').value,
+                korisnickoime: document.getElementById('kKorisnickoIme').value,
+                uloga: document.getElementById('kUloga').value
+            };
+            const lozinka = document.getElementById('kLozinka').value;
+            if (lozinka) body.lozinka = lozinka;
+            if (!editId) body.lozinka = lozinka;
+            try {
+                if (editId) await api.put('/korisnik/' + editId, body);
+                else await api.post('/korisnik', body);
+                toast(editId ? 'Zaposleni ažuriran.' : 'Zaposleni dodan.');
+                zatvoriModal();
+                await load();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function obrisi(id) {
+            if (!confirm('Obrisati zaposlenog?')) return;
+            try { await api.del('/korisnik/' + id); toast('Zaposleni obrisan.'); await load(); }
+            catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        load();
+    </script>
 </body>
 
 </html>

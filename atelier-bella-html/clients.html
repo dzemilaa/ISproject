@@ -30,9 +30,8 @@
 
             <div id="content" class="hidden max-h-[75vh] overflow-y-auto pr-2">
                 <div
-                    class="hidden md:grid grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-3 px-4 py-3 bg-stone-50 rounded-xl border border-stone-200 text-xs font-semibold text-stone-500 uppercase mb-2">
-                    <span>Ime i
-                        prezime</span><span>Telefon</span><span>E-mail</span><span>Napomene</span><span>Akcije</span>
+                    class="hidden md:grid grid-cols-[1.5fr_1fr_1.5fr_1.2fr_220px] gap-3 px-4 py-3 bg-stone-50 rounded-xl border border-stone-200 text-[10px] font-bold text-stone-400 uppercase mb-2">
+                    <span>Ime i prezime</span><span>Telefon</span><span>E-mail</span><span>Napomene</span><span class="text-right">Akcije</span>
                 </div>
                 <div id="listaKlijenata" class="flex flex-col gap-2 pb-4"></div>
             </div>
@@ -40,7 +39,7 @@
     </div>
     <div id="mobile-nav"></div>
 
-    
+    <!-- Modal klijent -->
     <div id="modalKlijent" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <h3 id="modalKlijentTitle" class="text-lg font-bold text-stone-800 mb-4">Dodaj klijenta</h3>
@@ -72,7 +71,7 @@
         </div>
     </div>
 
-    
+    <!-- Modal mere -->
     <div id="modalMere" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
@@ -111,19 +110,291 @@
         </div>
     </div>
 
-    
+    <!-- Modal istorija -->
     <div id="modalIstorija" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center px-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
                 <h3 id="naslovIstorija" class="text-lg font-bold text-stone-800">Istorija narudžbina</h3>
                 <button onclick="zatvoriModal('modalIstorija')" class="text-stone-400 hover:text-stone-600">✕</button>
             </div>
-            <div id="listaIstorija" class="flex flex-col gap-3"></div>
+            <div id="statIstorija" class="bg-red-50 border border-red-100 rounded-xl p-4 mb-4">
+                <p class="text-xs text-red-600 font-bold uppercase">Ukupan dug klijenta:</p>
+                <p id="txtDug" class="text-2xl font-black text-red-700">0 RSD</p>
+                <p class="text-[10px] text-red-400 mt-1 uppercase font-bold tracking-widest">Svi neplaćeni iznosi</p>
+            </div>
+            <div id="listaIstorija" class="space-y-3"></div>
         </div>
     </div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+        if (!Auth.requireLogin()) throw new Error();
+        renderLayout('clients.html');
+        if (Auth.isKrojac()) {
+            document.getElementById('btnAddKlijent').classList.remove('hidden');
+        }
+
+        let klijenti = [], filtrirani = [], editId = null, mereKlijentId = null;
+
+        function zatvoriModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        async function load() {
+            const cache = localStorage.getItem('cache_klijenti');
+            if (cache) {
+                klijenti = JSON.parse(cache);
+                filtrirani = [...klijenti];
+                render();
+                showSpinner(false); showContent(true);
+            } else {
+                showSpinner(true); showContent(false);
+            }
+
+            try {
+                klijenti = await api.get('/klijent');
+                localStorage.setItem('cache_klijenti', JSON.stringify(klijenti));
+                filtrirani = [...klijenti];
+                render();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+            finally { showSpinner(false); showContent(true); }
+        }
+
+        function pretrazi() {
+            const q = document.getElementById('pretraga').value.toLowerCase();
+            filtrirani = klijenti.filter(k =>
+                (k.ime || '').toLowerCase().startsWith(q) ||
+                (k.email || '').toLowerCase().startsWith(q) ||
+                (k.prezime || '').toLowerCase().startsWith(q));
+            render();
+        }
+
+        function render() {
+            const el = document.getElementById('listaKlijenata');
+            if (!filtrirani.length) { el.innerHTML = '<div class="text-center py-12 text-stone-400">Nema pronađenih klijenata.</div>'; return; }
+            el.innerHTML = filtrirani.map(k => `
+        <div class="border border-stone-200 rounded-xl hover:bg-stone-50 transition overflow-hidden">
+          <div class="hidden md:grid grid-cols-[1.5fr_1fr_1.5fr_1.2fr_220px] gap-3 px-4 py-3 items-center text-sm text-stone-700">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-800 font-bold text-xs uppercase">${(k.ime || '?').charAt(0)}</div>
+              <span class="font-medium">${k.ime} ${k.prezime}</span>
+            </div>
+            <span>${k.telefon || '—'}</span>
+            <span class="text-stone-500">${k.email || '—'}</span>
+            <span class="text-stone-400 text-xs truncate">${k.napomene || '—'}</span>
+            <div class="flex gap-1 justify-end flex-nowrap shrink-0">
+              ${Auth.isKrojac() ? `<button onclick="otvoriMere(${k.klijentid})" class="px-3 py-2 text-xs font-bold bg-blue-50 text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-100 transition">Mere</button>` : ''}
+              ${Auth.isSef() ? `
+                <button onclick="otvoriFinansije(${k.klijentid}, 'istorija')" class="px-3 py-2 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition">Istorija</button>
+                <button onclick="otvoriFinansije(${k.klijentid}, 'dug')" class="px-3 py-2 text-xs font-bold bg-red-50 text-red-600 border border-red-200 rounded-lg hover:bg-red-100 transition">Dug</button>
+              ` : ''}
+              ${Auth.isKrojac() ? `
+              <button onclick="otvoriIzmenu(${k.klijentid})" class="px-3 py-1.5 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition">Izmeni</button>
+              <button onclick="obrisi(${k.klijentid})" class="px-3 py-1.5 text-xs font-medium bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>
+              ` : ''}
+            </div>
+          </div>
+          <div class="md:hidden p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-800 font-bold uppercase">${(k.ime || '?').charAt(0)}</div>
+                <div>
+                  <p class="font-semibold text-stone-800 text-sm">${k.ime} ${k.prezime}</p>
+                  <p class="text-xs text-stone-400">${k.email || '—'}</p>
+                </div>
+              </div>
+              <div class="flex gap-1 flex-nowrap shrink-0">
+                ${Auth.isKrojac() ? `<button onclick="otvoriMere(${k.klijentid})" class="px-4 py-2 text-xs font-bold bg-blue-50 text-blue-600 border border-blue-200 rounded-lg">Mere</button>` : ''}
+                ${Auth.isSef() ? `
+                    <button onclick="otvoriFinansije(${k.klijentid}, 'istorija')" class="px-4 py-2 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">Istorija</button>
+                    <button onclick="otvoriFinansije(${k.klijentid}, 'dug')" class="px-4 py-2 text-xs font-bold bg-red-50 text-red-600 border border-red-200 rounded-lg">Dug</button>
+                ` : ''}
+                ${Auth.isKrojac() ? `
+                <button onclick="otvoriIzmenu(${k.klijentid})" class="px-3 py-1 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 rounded-lg">Izmeni</button>
+                <button onclick="obrisi(${k.klijentid})" class="px-3 py-1 text-xs font-medium bg-red-50 text-red-500 border border-red-200 rounded-lg">Obriši</button>
+                ` : ''}
+              </div>
+            </div>
+            <p class="text-xs text-stone-500">📞 ${k.telefon || '—'}</p>
+          </div>
+        </div>`).join('');
+        }
+
+        function otvoriDodavanje() {
+            editId = null;
+            document.getElementById('modalKlijentTitle').textContent = 'Dodaj klijenta';
+            ['fIme', 'fPrezime', 'fTelefon', 'fEmail', 'fNapomene'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('modalKlijent').classList.remove('hidden');
+        }
+
+        function otvoriIzmenu(id) {
+            editId = id;
+            const k = klijenti.find(x => x.klijentid === id);
+            document.getElementById('modalKlijentTitle').textContent = 'Izmeni klijenta';
+            document.getElementById('fIme').value = k.ime || '';
+            document.getElementById('fPrezime').value = k.prezime || '';
+            document.getElementById('fTelefon').value = k.telefon || '';
+            document.getElementById('fEmail').value = k.email || '';
+            document.getElementById('fNapomene').value = k.napomene || '';
+            document.getElementById('modalKlijent').classList.remove('hidden');
+        }
+
+        async function sacuvaj() {
+            const body = { ime: document.getElementById('fIme').value, prezime: document.getElementById('fPrezime').value, telefon: document.getElementById('fTelefon').value, email: document.getElementById('fEmail').value, napomene: document.getElementById('fNapomene').value };
+
+            if (!body.ime) { toast('Greška: Polje Ime je obavezno!', 'error'); return; }
+            if (!body.prezime) { toast('Greška: Polje Prezime je obavezno!', 'error'); return; }
+            if (!body.telefon) { toast('Greška: Polje Telefon je obavezno!', 'error'); return; }
+            if (!body.email) { toast('Greška: Polje E-mail je obavezno!', 'error'); return; }
+
+            const postojeciEmail = klijenti.find(k => k.email.toLowerCase() === body.email.toLowerCase() && k.klijentid !== editId);
+            if (postojeciEmail) {
+                toast('Greška: Klijent sa ovom e-mail adresom već postoji!', 'error');
+                return;
+            }
+
+            try {
+                if (editId) await api.put('/klijent/' + editId, body);
+                else await api.post('/klijent', body);
+                toast(editId ? 'Klijent ažuriran.' : 'Klijent dodan.');
+                zatvoriModal('modalKlijent');
+                await load();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function obrisi(id) {
+            if (!confirm('Obrisati klijenta?')) return;
+            try { await api.del('/klijent/' + id); toast('Klijent obrisan.'); await load(); }
+            catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function otvoriMere(id) {
+            mereKlijentId = id;
+
+            document.getElementById('mTipOdece').value = '';
+            document.getElementById('mObimGrudi').value = '';
+            document.getElementById('mObimStruka').value = '';
+            document.getElementById('mObimKukova').value = '';
+            document.getElementById('mDuzinaRukava').value = '';
+
+            const k = klijenti.find(x => x.klijentid === id);
+            document.getElementById('naslovMere').textContent = `Mere — ${k.ime} ${k.prezime}`;
+            document.getElementById('formaMere').classList.add('hidden');
+            const btnAddM = document.getElementById('btnDodajMere');
+            btnAddM.textContent = '+ Dodaj mere';
+            btnAddM.classList.toggle('hidden', !Auth.isKrojac());
+            const mere = await api.get('/klijent/' + id + '/mere');
+            const el = document.getElementById('listaMere');
+            if (!mere.length) { el.innerHTML = '<div class="text-stone-400 text-sm py-4 text-center">Nema unesenih mera.</div>'; }
+            else {
+                el.innerHTML = mere.map(m => `
+          <div class="bg-stone-50 border border-stone-200 rounded-xl p-4 mb-3 text-sm text-stone-700">
+            <div class="flex items-center justify-between mb-2">
+                <p class="font-semibold text-amber-800">${m.tipodece || m.tipOdece} <span class="text-xs text-stone-400 font-normal ml-2">${formatDate(m.datumunosa || m.datumUnosa)}</span></p>
+                ${Auth.isKrojac() ? `<button onclick="obrisiMeru(${m.mereid || m.mereId})" class="px-2 py-1 text-xs bg-red-50 text-red-500 border border-red-200 rounded-lg hover:bg-red-100 transition">Obriši</button>` : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-xs">
+              <span>Obim grudi: <strong>${Number(m.obimgrudi || m.obimGrudi)} cm</strong></span>
+              <span>Obim struka: <strong>${Number(m.obimstruka || m.obimStruka)} cm</strong></span>
+              <span>Obim kukova: <strong>${Number(m.obimkukova || m.obimKukova)} cm</strong></span>
+              <span>Dužina rukava: <strong>${Number(m.duzinarukava || m.duzinaRukava)} cm</strong></span>
+            </div>
+          </div>`).join('');
+            }
+            document.getElementById('modalMere').classList.remove('hidden');
+        }
+
+        function toggleFormaMere() {
+            const f = document.getElementById('formaMere');
+            const btn = document.getElementById('btnDodajMere');
+            if (f.classList.contains('hidden')) { f.classList.remove('hidden'); btn.textContent = '− Otkaži'; }
+            else { f.classList.add('hidden'); btn.textContent = '+ Dodaj mere'; }
+        }
+
+        async function obrisiMeru(mereId) {
+            if (!confirm('Da li ste sigurni da želite obrisati ovu meru?')) return;
+            try {
+                await api.del('/klijent/' + mereKlijentId + '/mere/' + mereId);
+                toast('Mere uspešno obrisane.');
+                await otvoriMere(mereKlijentId);
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function sacuvajMere() {
+            try {
+                const tipodece = document.getElementById('mTipOdece').value;
+                const obimgrudi = +document.getElementById('mObimGrudi').value;
+                const obimstruka = +document.getElementById('mObimStruka').value;
+                const obimkukova = +document.getElementById('mObimKukova').value;
+                const duzinarukava = +document.getElementById('mDuzinaRukava').value;
+
+                if (!tipodece || !obimgrudi || !obimstruka || !obimkukova || !duzinarukava) {
+                    toast('Greška: Sva polja moraju biti popunjena!', 'error');
+                    return;
+                }
+
+                if (obimgrudi < 1 || obimgrudi > 300 ||
+                    obimstruka < 1 || obimstruka > 300 ||
+                    obimkukova < 1 || obimkukova > 300 ||
+                    duzinarukava < 1 || duzinarukava > 300) {
+                    toast('Greška: Unesene mere moraju biti između 1 i 300!', 'error');
+                    return;
+                }
+
+                await api.post('/klijent/' + mereKlijentId + '/mere', {
+                    tipodece, obimgrudi, obimstruka, obimkukova, duzinarukava
+                });
+                toast('Mere sačuvane.');
+                await otvoriMere(mereKlijentId);
+                toggleFormaMere();
+            } catch (e) { toast('Greška: ' + e.message, 'error'); }
+        }
+
+        async function otvoriFinansije(id, tip) {
+            const k = klijenti.find(x => x.klijentid === id);
+            document.getElementById('naslovIstorija').textContent = (tip === 'dug' ? 'Dug — ' : 'Istorija — ') + `${k.ime} ${k.prezime}`;
+            document.getElementById('modalIstorija').classList.remove('hidden');
+            
+            const stat = document.getElementById('statIstorija');
+            const lista = document.getElementById('listaIstorija');
+            
+            stat.classList.toggle('hidden', tip !== 'dug');
+            lista.classList.toggle('hidden', tip !== 'istorija');
+            
+            lista.innerHTML = '<div class="flex justify-center py-8"><div class="animate-spin w-6 h-6 border-4 border-amber-700 border-t-transparent rounded-full"></div></div>';
+            
+            try {
+                const [nar, placanja] = await Promise.all([api.get('/narudzbina'), api.get('/placanje')]);
+                const kNar = nar.filter(n => n.klijentid === id);
+                
+                if (tip === 'dug') {
+                    const kNarIds = kNar.map(n => n.narudzbinaid);
+                    const kPlacanja = placanja.filter(p => kNarIds.includes(p.narudzbinaid));
+                    const dug = kPlacanja.filter(p => p.status !== 'plaćeno').reduce((sum, p) => sum + Number(p.iznos), 0);
+                    document.getElementById('txtDug').textContent = formatBroj(dug) + ' RSD';
+                } else {
+                    if (!kNar.length) { 
+                        lista.innerHTML = '<p class="text-sm text-stone-400 italic text-center py-4">Klijent nema zabeleženih narudžbina.</p>';
+                        return;
+                    }
+                    lista.innerHTML = kNar.sort((a,b) => b.narudzbinaid - a.narudzbinaid).map(n => `
+                        <div class="p-4 border border-stone-100 rounded-2xl text-sm bg-stone-50/30">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <p class="font-bold text-stone-800">${n.tipodece}</p>
+                                    <p class="text-[10px] text-stone-400 uppercase tracking-tight">${formatDate(n.datumkreiranja)}</p>
+                                </div>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold uppercase ${statusKlasa(n.status)}">${n.status}</span>
+                            </div>
+                            <div class="flex justify-between items-center mt-3 pt-2 border-t border-stone-100/50">
+                                <span class="text-xs text-stone-500">Cena:</span>
+                                <span class="font-black text-stone-800">${formatBroj(n.cena)} RSD</span>
+                            </div>
+                        </div>`).join('');
+                }
+            } catch (e) { toast(e.message, 'error'); lista.innerHTML = '<p class="text-center text-red-500 text-xs">Greška pri učitavanju podataka.</p>'; }
+        }
+
+        load();
+    </script>
 </body>
 
 </html>

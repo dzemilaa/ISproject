@@ -44,7 +44,30 @@
     </div>
 
     <script src="app.js"></script>
-    <script></script>
+    <script>
+const loginForm = document.getElementById('loginForm');
+if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const greskaEl = document.getElementById('greska');
+        const btn = document.getElementById('submitBtn');
+        greskaEl.classList.add('hidden');
+        btn.disabled = true; btn.textContent = 'Prijava...';
+        try {
+            const data = await api.post('/auth/login', {
+                korisnickoIme: document.getElementById('korisnickoIme').value.trim(),
+                lozinka: document.getElementById('lozinka').value,
+            });
+            Auth.setKorisnik(data.korisnik || data);
+            window.location.href = 'dashboard.html';
+        } catch (err) {
+            greskaEl.textContent = err.message || 'Pogrešno korisničko ime ili lozinka.';
+            greskaEl.classList.remove('hidden');
+            btn.disabled = false; btn.textContent = 'Prijavi se';
+        }
+    });
+}
+</script>
 </body>
 
 </html>
